@@ -29,7 +29,7 @@ namespace TCPSyncPlugin
 {
 	static class MessageParts
 	{
-		public static string ToTextWithImageAlt(this IEnumerable<IMessagePart> parts)
+		public static string ToTextWithImageURL(this IEnumerable<IMessagePart> parts)
 		{
 			string s = "";
 			if (parts != null) {
@@ -37,9 +37,10 @@ namespace TCPSyncPlugin
 					if (part is IMessageText text) {
 						s += text;
 					} else if (part is IMessageImage image) {
-						s += image.Alt;
+						s += $"<img={image.Url},{image.X},{image.Y},{image.Width},{image.Height},{image.Alt}>";
 					} else if (part is IMessageRemoteSvg remoteSvg) {
 						s += remoteSvg.Alt;
+						//s += $"<svg={remoteSvg.Url},{remoteSvg.Width},{remoteSvg.Height},{remoteSvg.Alt}>";
 					} else {
 
 					}
@@ -179,11 +180,11 @@ namespace TCPSyncPlugin
 
 			var dataToRead = "";//棒読みちゃんに読んでもらう文字列
 			if (_options.IsReadHandleName && !string.IsNullOrEmpty(name)) {
-				dataToRead += name;
-
 				if (_options.IsAppendNickTitle) {
-					dataToRead += _options.NickTitle;
+					name += _options.NickTitle;
 				}
+
+				dataToRead += name;
 			}
 			if (_options.IsReadComment && !string.IsNullOrEmpty(comment)) {
 				if (!string.IsNullOrEmpty(dataToRead))//空欄で無い場合、つまり名前も読み上げる場合は名前とコメントの間にスペースを入れる。こうすると名前とコメントの間で一呼吸入れてくれる
@@ -245,7 +246,7 @@ namespace TCPSyncPlugin
 							name = (youTubeLiveMessage as IYouTubeLiveComment).NameItems.ToText();
 						}
 						if (options.IsYouTubeLiveCommentStamp) {
-							comment = (youTubeLiveMessage as IYouTubeLiveComment).CommentItems.ToTextWithImageAlt();
+							comment = (youTubeLiveMessage as IYouTubeLiveComment).CommentItems.ToTextWithImageURL();
 						} else {
 							comment = (youTubeLiveMessage as IYouTubeLiveComment).CommentItems.ToText();
 						}
@@ -421,7 +422,7 @@ namespace TCPSyncPlugin
 						if (options.IsTwicasItemNickname) {
 							name = (twicasMessage as ITwicasItem).UserName;
 						}
-						comment = (twicasMessage as ITwicasItem).CommentItems.ToTextWithImageAlt();
+						comment = (twicasMessage as ITwicasItem).CommentItems.ToTextWithImageURL();
 					}
 					break;
 				}
@@ -569,7 +570,7 @@ namespace TCPSyncPlugin
 							name = (MildomMessage as IMildomComment).UserName;
 						}
 						if (options.IsMildomCommentStampId) {
-							comment = (MildomMessage as IMildomComment).CommentItems.ToTextWithImageAlt();
+							comment = (MildomMessage as IMildomComment).CommentItems.ToTextWithImageURL();
 						} else {
 							comment = (MildomMessage as IMildomComment).CommentItems.ToText();
 						}
