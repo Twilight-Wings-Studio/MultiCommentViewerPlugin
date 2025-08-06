@@ -5,14 +5,12 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-
-using Newtonsoft.Json;
-
 using BigoSitePlugin;
 using LineLiveSitePlugin;
 using MildomSitePlugin;
 using MirrativSitePlugin;
 using MixchSitePlugin;
+using Newtonsoft.Json;
 using NicoSitePlugin;
 using OpenrecSitePlugin;
 using PeriscopeSitePlugin;
@@ -24,6 +22,7 @@ using TwicasSitePlugin;
 using TwitchSitePlugin;
 using WhowatchSitePlugin;
 using YouTubeLiveSitePlugin;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.StartPanel;
 
 namespace TCPSyncPlugin
 {
@@ -39,6 +38,7 @@ namespace TCPSyncPlugin
 					} else if (part is IMessageImage image) {
 						s += $"<img={image.Url},{image.X},{image.Y},{image.Width},{image.Height},{image.Alt}>";
 					} else if (part is IMessageRemoteSvg remoteSvg) {
+						// 通常の絵文字がここに来る。Altがそのまま Unicode になっているのでそれを送信する
 						s += remoteSvg.Alt;
 						//s += $"<svg={remoteSvg.Url},{remoteSvg.Width},{remoteSvg.Height},{remoteSvg.Alt}>";
 					} else {
@@ -48,6 +48,16 @@ namespace TCPSyncPlugin
 			}
 			return s;
 		}
+
+		public static string ToTextWithIconURL(this IMessageImage UserIcon)
+		{
+			return $"<usericon={UserIcon.Url},{UserIcon.X},{UserIcon.Y},{UserIcon.Width},{UserIcon.Height},{UserIcon.Alt}>";
+		}
+
+		public static string ToTextWithIconURL(this string UserIcon)
+		{
+			return $"<usericon={UserIcon},0,0,0,0,{"?"}>";
+		}
 	}
 
 	[Export(typeof(IPlugin))]
@@ -55,6 +65,7 @@ namespace TCPSyncPlugin
 	{
 		class Payload
 		{
+			public string icon;
 			public string name;
 			public string comment;
 		}
@@ -86,7 +97,8 @@ namespace TCPSyncPlugin
 
 		void CloseTCPSocket()
 		{
-			if (listener == null) return;
+			if (listener == null)
+				return;
 			listener.Stop();
 		}
 
@@ -110,7 +122,7 @@ namespace TCPSyncPlugin
 			}
 		}
 
-		void SendCommentData(string name, string comment)
+		void SendCommentData(string IconURL, string name, string comment)
 		{
 			try {
 				AcceptClients();
@@ -119,6 +131,7 @@ namespace TCPSyncPlugin
 					NetworkStream stream = tcpClient.GetStream();
 					// JSONにするデータ
 					var payload = new Payload {
+						icon = IconURL,
 						name = name,
 						comment = comment
 					};
@@ -169,7 +182,7 @@ namespace TCPSyncPlugin
 			if (!_options.IsEnabled || messageMetadata.IsNgUser || messageMetadata.IsInitialComment || (messageMetadata.Is184 && !_options.Want184Read))
 				return;
 
-			var (name, comment) = GetData(message, _options);
+			var (IconURL, name, comment) = GetData(message, _options);
 
 			//nameがnullでは無い場合かつUser.Nicknameがある場合はNicknameを採用
 			if (!string.IsNullOrEmpty(name) && messageMetadata.User != null && !string.IsNullOrEmpty(messageMetadata.User.Nickname)) {
@@ -198,7 +211,7 @@ namespace TCPSyncPlugin
 			}
 
 			// 送信
-			SendCommentData(name, comment);
+			SendCommentData(IconURL, name, comment);
 		}
 
 		void IPlugin.OnTopmostChanged(bool isTopmost)
@@ -218,369 +231,236 @@ namespace TCPSyncPlugin
 			_settingsView.Topmost = Host.IsTopmost;
 			_settingsView.Left = Host.MainViewLeft;
 			_settingsView.Top = Host.MainViewTop;
-			
+
 			_settingsView.Show();
 		}
 
-		private static (string name, string comment) GetData(ISiteMessage message, Options options)
+		private static (string IconURL, string name, string comment) GetData(ISiteMessage message, Options options)
 		{
+			string icon = null;
 			string name = null;
 			string comment = null;
-			if (false) { } else if (message is IYouTubeLiveMessage youTubeLiveMessage) {
+			if (false) {
+			} else if (message is IYouTubeLiveMessage youTubeLiveMessage) {
 				switch (youTubeLiveMessage.YouTubeLiveMessageType) {
 				case YouTubeLiveMessageType.Connected:
-					if (options.IsYouTubeLiveConnect) {
-						name = null;
-						comment = (youTubeLiveMessage as IYouTubeLiveConnected).Text;
-					}
+					// 接続メッセージ
+					comment = (youTubeLiveMessage as IYouTubeLiveConnected).Text;
 					break;
 				case YouTubeLiveMessageType.Disconnected:
-					if (options.IsYouTubeLiveDisconnect) {
-						name = null;
-						comment = (youTubeLiveMessage as IYouTubeLiveDisconnected).Text;
-					}
+					// 切断メッセージ
+					comment = (youTubeLiveMessage as IYouTubeLiveDisconnected).Text;
 					break;
 				case YouTubeLiveMessageType.Comment:
-					if (options.IsYouTubeLiveComment) {
-						if (options.IsYouTubeLiveCommentNickname) {
-							name = (youTubeLiveMessage as IYouTubeLiveComment).NameItems.ToText();
-						}
-						if (options.IsYouTubeLiveCommentStamp) {
-							comment = (youTubeLiveMessage as IYouTubeLiveComment).CommentItems.ToTextWithImageURL();
-						} else {
-							comment = (youTubeLiveMessage as IYouTubeLiveComment).CommentItems.ToText();
-						}
-					}
+					icon = (youTubeLiveMessage as IYouTubeLiveComment).UserIcon.ToTextWithIconURL();
+					name = (youTubeLiveMessage as IYouTubeLiveComment).NameItems.ToText();
+					comment = (youTubeLiveMessage as IYouTubeLiveComment).CommentItems.ToTextWithImageURL();
 					break;
 				case YouTubeLiveMessageType.Superchat:
-					if (options.IsYouTubeLiveSuperchat) {
-						var superChat = youTubeLiveMessage as IYouTubeLiveSuperchat;
-						if (options.IsYouTubeLiveSuperchatNickname) {
-							name = superChat.NameItems.ToText();
-						}
-						//TODO:superchat中のスタンプも読ませるべきでは？
-						var text = superChat.CommentItems.ToText();
-						var amount = superChat.PurchaseAmount;
-						comment = amount + Environment.NewLine + text;
-					}
+					var superChat = youTubeLiveMessage as IYouTubeLiveSuperchat;
+					icon = superChat.UserIcon.ToTextWithIconURL();
+					name = superChat.NameItems.ToText();
+					var text = superChat.CommentItems.ToTextWithImageURL();
+					var amount = superChat.PurchaseAmount;
+					comment = amount + Environment.NewLine + text;
 					break;
 				case YouTubeLiveMessageType.Membership:
-					if (options.IsYouTubeLiveMembership) {
-						var membership = youTubeLiveMessage as IYouTubeLiveMembership;
-						if (options.IsYouTubeLiveMembershipNickname) {
-							name = membership.NameItems.ToText();
-						}
-						comment = membership.CommentItems.ToText();
-					}
+					var membership = youTubeLiveMessage as IYouTubeLiveMembership;
+					icon = membership.UserIcon.ToTextWithIconURL();
+					name = membership.NameItems.ToText();
+					comment = membership.CommentItems.ToText();
 					break;
 				}
 			} else if (message is IOpenrecMessage openrecMessage) {
 				switch (openrecMessage.OpenrecMessageType) {
 				case OpenrecMessageType.Connected:
-					if (options.IsOpenrecConnect) {
-						name = null;
-						comment = (openrecMessage as IOpenrecConnected).Text;
-					}
+					name = null;
+					comment = (openrecMessage as IOpenrecConnected).Text;
 					break;
 				case OpenrecMessageType.Disconnected:
-					if (options.IsOpenrecDisconnect) {
-						name = null;
-						comment = (openrecMessage as IOpenrecDisconnected).Text;
-					}
+					name = null;
+					comment = (openrecMessage as IOpenrecDisconnected).Text;
 					break;
 				case OpenrecMessageType.Comment:
-					if (options.IsOpenrecComment) {
-						if (options.IsOpenrecCommentNickname) {
-							name = (openrecMessage as IOpenrecComment).NameItems.ToText();
-						}
-						comment = (openrecMessage as IOpenrecComment).MessageItems.ToText();
-					}
+					//icon = (openrecMessage as IOpenrecComment).UserIcon.ToTextWithIconURL();
+					name = (openrecMessage as IOpenrecComment).NameItems.ToText();
+					comment = (openrecMessage as IOpenrecComment).MessageItems.ToText();
 					break;
 				}
 			} else if (message is IMixchMessage mixchMessage) {
 				switch (mixchMessage.MixchMessageType) {
 				case MixchMessageType.Comment:
-					if (options.IsMixchComment && (!options.IsMixchCommentOnlyFirst || mixchMessage.IsFirstComment)) {
-						if (options.IsMixchCommentNickname) {
-							name = mixchMessage.NameItems.ToText();
-						}
-						comment = mixchMessage.MessageItems.ToText();
-					}
+					name = mixchMessage.NameItems.ToText();
+					comment = mixchMessage.MessageItems.ToText();
 					break;
 				case MixchMessageType.SuperComment:
 				case MixchMessageType.Stamp:
 				case MixchMessageType.PoiPoi:
 				case MixchMessageType.Item:
 				case MixchMessageType.CoinBox:
-					if (options.IsMixchItem) {
-						if (options.IsMixchItemNickname) {
-							name = mixchMessage.NameItems.ToText();
-						}
-						comment = mixchMessage.MessageItems.ToText();
-					}
+					name = mixchMessage.NameItems.ToText();
+					comment = mixchMessage.MessageItems.ToText();
 					break;
 				case MixchMessageType.Share:
 				case MixchMessageType.EnterNewbie:
 				case MixchMessageType.EnterLevel:
 				case MixchMessageType.Follow:
 				case MixchMessageType.EnterFanclub:
-					if (options.IsMixchSystem) {
-						comment = mixchMessage.MessageItems.ToText();
-					}
+					comment = mixchMessage.MessageItems.ToText();
 					break;
 				}
 			} else if (message is ITwitchMessage twitchMessage) {
 				switch (twitchMessage.TwitchMessageType) {
 				case TwitchMessageType.Connected:
-					if (options.IsTwitchConnect) {
-						name = null;
-						comment = (twitchMessage as ITwitchConnected).Text;
-					}
+					comment = (twitchMessage as ITwitchConnected).Text;
 					break;
 				case TwitchMessageType.Disconnected:
-					if (options.IsTwitchDisconnect) {
-						name = null;
-						comment = (twitchMessage as ITwitchDisconnected).Text;
-					}
+					comment = (twitchMessage as ITwitchDisconnected).Text;
 					break;
 				case TwitchMessageType.Comment:
-					if (options.IsTwitchComment) {
-						if (options.IsTwitchCommentNickname) {
-							name = (twitchMessage as ITwitchComment).DisplayName;
-						}
-						comment = (twitchMessage as ITwitchComment).CommentItems.ToText();
-					}
+					icon = (twitchMessage as ITwitchComment).UserIcon.ToTextWithIconURL();
+					name = (twitchMessage as ITwitchComment).DisplayName;
+					comment = (twitchMessage as ITwitchComment).CommentItems.ToTextWithImageURL();
 					break;
 				}
 			} else if (message is INicoMessage NicoMessage) {
 				switch (NicoMessage.NicoMessageType) {
 				case NicoMessageType.Connected:
-					if (options.IsNicoConnect) {
-						name = null;
-						comment = (NicoMessage as INicoConnected).Text;
-					}
+					comment = (NicoMessage as INicoConnected).Text;
 					break;
 				case NicoMessageType.Disconnected:
-					if (options.IsNicoDisconnect) {
-						name = null;
-						comment = (NicoMessage as INicoDisconnected).Text;
-					}
+					comment = (NicoMessage as INicoDisconnected).Text;
 					break;
 				case NicoMessageType.Comment:
-					if (options.IsNicoComment) {
-						if (options.IsNicoCommentNickname) {
-							name = (NicoMessage as INicoComment).UserName;
-						}
-						comment = (NicoMessage as INicoComment).Text;
-					}
+					name = (NicoMessage as INicoComment).UserName;
+					comment = (NicoMessage as INicoComment).Text;
 					break;
 				case NicoMessageType.Item:
-					if (options.IsNicoItem) {
-						if (options.IsNicoItemNickname) {
-							//name = (NicoMessage as INicoItem).NameItems.ToText();
-						}
-						comment = (NicoMessage as INicoGift).Text;
-					}
+					//name = (NicoMessage as INicoItem).NameItems.ToText();
+					comment = (NicoMessage as INicoGift).Text;
 					break;
 				case NicoMessageType.Ad:
-					if (options.IsNicoAd) {
-						name = null;
-						comment = (NicoMessage as INicoAd).Text;
-					}
+					name = null;
+					comment = (NicoMessage as INicoAd).Text;
 					break;
 				case NicoMessageType.Spi:
-					if (options.IsNicoSpi) {
-						name = null;
-						comment = (NicoMessage as INicoSpi).Text;
-					}
+					name = null;
+					comment = (NicoMessage as INicoSpi).Text;
 					break;
 				}
 			} else if (message is ITwicasMessage twicasMessage) {
 				switch (twicasMessage.TwicasMessageType) {
 				case TwicasMessageType.Connected:
-					if (options.IsTwicasConnect) {
-						name = null;
-						comment = (twicasMessage as ITwicasConnected).Text;
-					}
+					comment = (twicasMessage as ITwicasConnected).Text;
 					break;
 				case TwicasMessageType.Disconnected:
-					if (options.IsTwicasDisconnect) {
-						name = null;
-						comment = (twicasMessage as ITwicasDisconnected).Text;
-					}
+					comment = (twicasMessage as ITwicasDisconnected).Text;
 					break;
 				case TwicasMessageType.Comment:
-					if (options.IsTwicasComment) {
-						if (options.IsTwicasCommentNickname) {
-							name = (twicasMessage as ITwicasComment).UserName;
-						}
-						comment = (twicasMessage as ITwicasComment).CommentItems.ToText();
-					}
+					icon = (twicasMessage as ITwicasComment).UserIcon.ToTextWithIconURL();
+					name = (twicasMessage as ITwicasComment).UserName;
+					comment = (twicasMessage as ITwicasComment).CommentItems.ToText();
 					break;
 				case TwicasMessageType.Item:
-					if (options.IsTwicasItem) {
-						if (options.IsTwicasItemNickname) {
-							name = (twicasMessage as ITwicasItem).UserName;
-						}
-						comment = (twicasMessage as ITwicasItem).CommentItems.ToTextWithImageURL();
-					}
+					icon = (twicasMessage as ITwicasComment).UserIcon.ToTextWithIconURL();
+					name = (twicasMessage as ITwicasItem).UserName;
+					comment = (twicasMessage as ITwicasItem).CommentItems.ToTextWithImageURL();
 					break;
 				}
 			} else if (message is ILineLiveMessage lineLiveMessage) {
 				switch (lineLiveMessage.LineLiveMessageType) {
 				case LineLiveMessageType.Connected:
-					if (options.IsLineLiveConnect) {
-						name = null;
-						comment = (lineLiveMessage as ILineLiveConnected).Text;
-					}
+					comment = (lineLiveMessage as ILineLiveConnected).Text;
 					break;
 				case LineLiveMessageType.Disconnected:
-					if (options.IsLineLiveDisconnect) {
-						name = null;
-						comment = (lineLiveMessage as ILineLiveDisconnected).Text;
-					}
+					comment = (lineLiveMessage as ILineLiveDisconnected).Text;
 					break;
 				case LineLiveMessageType.Comment:
-					if (options.IsLineLiveComment) {
-						if (options.IsLineLiveCommentNickname) {
-							name = (lineLiveMessage as ILineLiveComment).DisplayName;
-						}
-						comment = (lineLiveMessage as ILineLiveComment).Text;
-					}
+					icon = (lineLiveMessage as ILineLiveComment).UserIconUrl.ToTextWithIconURL();
+					name = (lineLiveMessage as ILineLiveComment).DisplayName;
+					comment = (lineLiveMessage as ILineLiveComment).Text;
 					break;
 				}
 			} else if (message is IWhowatchMessage whowatchMessage) {
 				switch (whowatchMessage.WhowatchMessageType) {
 				case WhowatchMessageType.Connected:
-					if (options.IsWhowatchConnect) {
-						name = null;
-						comment = (whowatchMessage as IWhowatchConnected).Text;
-					}
+					comment = (whowatchMessage as IWhowatchConnected).Text;
 					break;
 				case WhowatchMessageType.Disconnected:
-					if (options.IsWhowatchDisconnect) {
-						name = null;
-						comment = (whowatchMessage as IWhowatchDisconnected).Text;
-					}
+					comment = (whowatchMessage as IWhowatchDisconnected).Text;
 					break;
 				case WhowatchMessageType.Comment:
-					if (options.IsWhowatchComment) {
-						if (options.IsWhowatchCommentNickname) {
-							name = (whowatchMessage as IWhowatchComment).UserName;
-						}
-						comment = (whowatchMessage as IWhowatchComment).Comment;
-					}
+					icon = (whowatchMessage as IWhowatchComment).UserIcon.ToTextWithIconURL();
+					name = (whowatchMessage as IWhowatchComment).UserName;
+					comment = (whowatchMessage as IWhowatchComment).Comment;
 					break;
 				case WhowatchMessageType.Item:
-					if (options.IsWhowatchItem) {
-						if (options.IsWhowatchItemNickname) {
-							name = (whowatchMessage as IWhowatchItem).UserName;
-						}
-						comment = (whowatchMessage as IWhowatchItem).Comment;
-					}
+					icon = (whowatchMessage as IWhowatchItem).UserIconUrl.ToTextWithIconURL();
+					name = (whowatchMessage as IWhowatchItem).UserName;
+					comment = (whowatchMessage as IWhowatchItem).Comment;
 					break;
 				}
 			} else if (message is IMirrativMessage mirrativMessage) {
 				switch (mirrativMessage.MirrativMessageType) {
 				case MirrativMessageType.Connected:
-					if (options.IsMirrativConnect) {
-						name = null;
-						comment = (mirrativMessage as IMirrativConnected).Text;
-					}
+					comment = (mirrativMessage as IMirrativConnected).Text;
 					break;
 				case MirrativMessageType.Disconnected:
-					if (options.IsMirrativDisconnect) {
-						name = null;
-						comment = (mirrativMessage as IMirrativDisconnected).Text;
-					}
+					comment = (mirrativMessage as IMirrativDisconnected).Text;
 					break;
 				case MirrativMessageType.Comment:
-					if (options.IsMirrativComment) {
-						if (options.IsMirrativCommentNickname) {
-							name = (mirrativMessage as IMirrativComment).UserName;
-						}
-						comment = (mirrativMessage as IMirrativComment).Text;
-					}
+					name = (mirrativMessage as IMirrativComment).UserName;
+					comment = (mirrativMessage as IMirrativComment).Text;
 					break;
 				case MirrativMessageType.JoinRoom:
-					if (options.IsMirrativJoinRoom) {
-						name = null;
-						comment = (mirrativMessage as IMirrativJoinRoom).Text;
-					}
+					icon = (mirrativMessage as IMirrativJoinRoom).UserIcon.ToTextWithIconURL();
+					name = (mirrativMessage as IMirrativJoinRoom).UserName;
+					comment = (mirrativMessage as IMirrativJoinRoom).Text;
 					break;
 				case MirrativMessageType.Item:
-					if (options.IsMirrativItem) {
-						name = null;
-						comment = (mirrativMessage as IMirrativItem).Text;
-					}
+					name = (mirrativMessage as IMirrativItem).UserName;
+					comment = (mirrativMessage as IMirrativItem).Text;
 					break;
 				}
 			} else if (message is IPeriscopeMessage PeriscopeMessage) {
 				switch (PeriscopeMessage.PeriscopeMessageType) {
 				case PeriscopeMessageType.Connected:
-					if (options.IsPeriscopeConnect) {
-						name = null;
-						comment = (PeriscopeMessage as IPeriscopeConnected).Text;
-					}
+					comment = (PeriscopeMessage as IPeriscopeConnected).Text;
 					break;
 				case PeriscopeMessageType.Disconnected:
-					if (options.IsPeriscopeDisconnect) {
-						name = null;
-						comment = (PeriscopeMessage as IPeriscopeDisconnected).Text;
-					}
+					comment = (PeriscopeMessage as IPeriscopeDisconnected).Text;
 					break;
 				case PeriscopeMessageType.Comment:
-					if (options.IsPeriscopeComment) {
-						if (options.IsPeriscopeCommentNickname) {
-							name = (PeriscopeMessage as IPeriscopeComment).DisplayName;
-						}
-						comment = (PeriscopeMessage as IPeriscopeComment).Text;
-					}
+					name = (PeriscopeMessage as IPeriscopeComment).DisplayName;
+					comment = (PeriscopeMessage as IPeriscopeComment).Text;
 					break;
 				case PeriscopeMessageType.Join:
-					if (options.IsPeriscopeJoin) {
-						name = null;
-						comment = (PeriscopeMessage as IPeriscopeJoin).Text;
-					}
+					name = null;
+					comment = (PeriscopeMessage as IPeriscopeJoin).Text;
 					break;
 				case PeriscopeMessageType.Leave:
-					if (options.IsPeriscopeLeave) {
-						name = null;
-						comment = (PeriscopeMessage as IPeriscopeLeave).Text;
-					}
+					name = null;
+					comment = (PeriscopeMessage as IPeriscopeLeave).Text;
 					break;
 				}
 			} else if (message is IMildomMessage MildomMessage) {
 				switch (MildomMessage.MildomMessageType) {
 				case MildomMessageType.Connected:
-					if (options.IsMildomConnect) {
-						name = null;
-						comment = (MildomMessage as IMildomConnected).Text;
-					}
+					name = null;
+					comment = (MildomMessage as IMildomConnected).Text;
 					break;
 				case MildomMessageType.Disconnected:
-					if (options.IsMildomDisconnect) {
-						name = null;
-						comment = (MildomMessage as IMildomDisconnected).Text;
-					}
+					name = null;
+					comment = (MildomMessage as IMildomDisconnected).Text;
 					break;
 				case MildomMessageType.Comment:
-					if (options.IsMildomComment) {
-						if (options.IsMildomCommentNickname) {
-							name = (MildomMessage as IMildomComment).UserName;
-						}
-						if (options.IsMildomCommentStampId) {
-							comment = (MildomMessage as IMildomComment).CommentItems.ToTextWithImageURL();
-						} else {
-							comment = (MildomMessage as IMildomComment).CommentItems.ToText();
-						}
-					}
+					name = (MildomMessage as IMildomComment).UserName;
+					comment = (MildomMessage as IMildomComment).CommentItems.ToTextWithImageURL();
 					break;
 				case MildomMessageType.JoinRoom:
-					if (options.IsMildomJoin) {
-						name = null;
-						comment = (MildomMessage as IMildomJoinRoom).CommentItems.ToText();
-					}
+					icon = (MildomMessage as IMildomJoinRoom).UserIcon.ToTextWithIconURL();
+					name = null;
+					comment = (MildomMessage as IMildomJoinRoom).CommentItems.ToText();
 					break;
 				//case MildomMessageType.Leave:
 				//    if (_options.IsMildomLeave)
@@ -590,24 +470,16 @@ namespace TCPSyncPlugin
 				//    }
 				//    break;
 				case MildomMessageType.Gift:
-					if (options.IsMildomGift) {
-						if (options.IsMildomGiftNickname) {
-							name = (MildomMessage as IMildomGift).UserName;
-						}
-						var giftName = ((IMildomGift)MildomMessage).GiftName;
-						comment = $"{giftName}を贈りました";
-					}
+					name = (MildomMessage as IMildomGift).UserName;
+					var giftName = ((IMildomGift)MildomMessage).GiftName;
+					comment = $"{giftName}を贈りました";
 					break;
 				}
 			} else if (message is IShowRoomMessage showroomMessage) {
 				switch (showroomMessage.ShowRoomMessageType) {
 				case ShowRoomMessageType.Comment:
-					if (options.IsShowRoomComment) {
-						if (options.IsShowRoomCommentNickname) {
-							name = (showroomMessage as IShowRoomComment).UserName;
-						}
-						comment = (showroomMessage as IShowRoomComment).Text;
-					}
+					name = (showroomMessage as IShowRoomComment).UserName;
+					comment = (showroomMessage as IShowRoomComment).Text;
 					break;
 				default:
 					break;
@@ -615,20 +487,14 @@ namespace TCPSyncPlugin
 			} else if (message is IBigoMessage bigoMessage) {
 				switch (bigoMessage.BigoMessageType) {
 				case BigoMessageType.Comment:
-					if (options.IsBigoLiveComment) {
-						if (options.IsBigoLiveCommentNickname) {
-							name = (bigoMessage as IBigoComment).Name;
-						}
-						comment = (bigoMessage as IBigoComment).Message;
-					}
+					name = (bigoMessage as IBigoComment).Name;
+					comment = (bigoMessage as IBigoComment).Message;
 					break;
 				default:
 					break;
 				}
-			} else {
-
 			}
-			return (name, comment);
+			return (icon, name, comment);
 		}
 	}
 }

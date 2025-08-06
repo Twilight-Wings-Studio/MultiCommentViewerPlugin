@@ -82,97 +82,97 @@ namespace TCPSyncPlugin
 		/// <summary>
 		/// YouTubeLiveの接続メッセージを読み上げるか
 		/// </summary>
-		public bool IsYouTubeLiveConnect {
-			get => _options.IsYouTubeLiveConnect;
-			set => _options.IsYouTubeLiveConnect = value;
-		}
+		//public bool IsYouTubeLiveConnect {
+		//	get => _options.IsYouTubeLiveConnect;
+		//	set => _options.IsYouTubeLiveConnect = value;
+		//}
 		/// <summary>
 		/// YouTubeLiveの切断メッセージを読み上げるか
 		/// </summary>
-		public bool IsYouTubeLiveDisconnect {
-			get => _options.IsYouTubeLiveDisconnect;
-			set => _options.IsYouTubeLiveDisconnect = value;
-		}
+		//public bool IsYouTubeLiveDisconnect {
+		//	get => _options.IsYouTubeLiveDisconnect;
+		//	set => _options.IsYouTubeLiveDisconnect = value;
+		//}
 		/// <summary>
 		/// YouTubeLiveのコメントを読み上げるか
 		/// </summary>
-		public bool IsYouTubeLiveComment {
-			get => _options.IsYouTubeLiveComment;
-			set => _options.IsYouTubeLiveComment = value;
-		}
+		//public bool IsYouTubeLiveComment {
+		//	get => _options.IsYouTubeLiveComment;
+		//	set => _options.IsYouTubeLiveComment = value;
+		//}
 		/// <summary>
 		/// YouTubeLiveのコメント中のスタンプを読み上げるか
 		/// </summary>
-		public bool IsYouTubeLiveCommentStamp {
-			get => _options.IsYouTubeLiveCommentStamp;
-			set => _options.IsYouTubeLiveCommentStamp = value;
-		}
+		//public bool IsYouTubeLiveCommentStamp {
+		//	get => _options.IsYouTubeLiveCommentStamp;
+		//	set => _options.IsYouTubeLiveCommentStamp = value;
+		//}
 		/// <summary>
 		/// YouTubeLiveのコメントのコテハンを読み上げるか
 		/// </summary>
-		public bool IsYouTubeLiveCommentNickname {
-			get => _options.IsYouTubeLiveCommentNickname;
-			set => _options.IsYouTubeLiveCommentNickname = value;
-		}
+		//public bool IsYouTubeLiveCommentNickname {
+		//	get => _options.IsYouTubeLiveCommentNickname;
+		//	set => _options.IsYouTubeLiveCommentNickname = value;
+		//}
 		/// <summary>
 		/// YouTubeLiveのsuper chat（投げ銭）を読み上げるか
 		/// </summary>
-		public bool IsYouTubeLiveSuperchat {
-			get => _options.IsYouTubeLiveSuperchat;
-			set => _options.IsYouTubeLiveSuperchat = value;
-		}
+		//public bool IsYouTubeLiveSuperchat {
+		//	get => _options.IsYouTubeLiveSuperchat;
+		//	set => _options.IsYouTubeLiveSuperchat = value;
+		//}
 		/// <summary>
 		/// YouTubeLiveのsuper chat（投げ銭）のコテハンを読み上げるか
 		/// </summary>
-		public bool IsYouTubeLiveSuperchatNickname {
-			get => _options.IsYouTubeLiveSuperchatNickname;
-			set => _options.IsYouTubeLiveSuperchatNickname = value;
-		}
+		//public bool IsYouTubeLiveSuperchatNickname {
+		//	get => _options.IsYouTubeLiveSuperchatNickname;
+		//	set => _options.IsYouTubeLiveSuperchatNickname = value;
+		//}
 		/// <summary>
 		/// YouTubeLiveのメンバー登録を読み上げるか
 		/// </summary>
-		public bool IsYouTubeLiveMembership {
-			get => _options.IsYouTubeLiveMembership;
-			set => _options.IsYouTubeLiveMembership = value;
-		}
+		//public bool IsYouTubeLiveMembership {
+		//	get => _options.IsYouTubeLiveMembership;
+		//	set => _options.IsYouTubeLiveMembership = value;
+		//}
 		/// <summary>
 		/// YouTubeLiveのメンバー登録のコテハンを読み上げるか
 		/// </summary>
-		public bool IsYouTubeLiveMembershipNickname {
-			get => _options.IsYouTubeLiveMembershipNickname;
-			set => _options.IsYouTubeLiveMembershipNickname = value;
-		}
+		//public bool IsYouTubeLiveMembershipNickname {
+		//	get => _options.IsYouTubeLiveMembershipNickname;
+		//	set => _options.IsYouTubeLiveMembershipNickname = value;
+		//}
 		#endregion //YouTubeLive
 
 		#region OPENREC
 		/// <summary>
 		/// OPENRECの接続メッセージを読み上げるか
 		/// </summary>
-		public bool IsOpenrecConnect {
-			get => _options.IsOpenrecConnect;
-			set => _options.IsOpenrecConnect = value;
-		}
+		//public bool IsOpenrecConnect {
+		//	get => _options.IsOpenrecConnect;
+		//	set => _options.IsOpenrecConnect = value;
+		//}
 		/// <summary>
 		/// OPENRECの切断メッセージを読み上げるか
 		/// </summary>
-		public bool IsOpenrecDisconnect {
-			get => _options.IsOpenrecDisconnect;
-			set => _options.IsOpenrecDisconnect = value;
-		}
+		//public bool IsOpenrecDisconnect {
+		//	get => _options.IsOpenrecDisconnect;
+		//	set => _options.IsOpenrecDisconnect = value;
+		//}
 		/// <summary>
 		/// OPENRECのコメントを読み上げるか
 		/// </summary>
-		public bool IsOpenrecComment {
-			get => _options.IsOpenrecComment;
-			set => _options.IsOpenrecComment = value;
-		}
+		//public bool IsOpenrecComment {
+		//	get => _options.IsOpenrecComment;
+		//	set => _options.IsOpenrecComment = value;
+		//}
 		/// <summary>
 		/// OPENRECのコメントのコテハンを読み上げるか
 		/// </summary>
-		public bool IsOpenrecCommentNickname {
-			get => _options.IsOpenrecCommentNickname;
-			set => _options.IsOpenrecCommentNickname = value;
-		}
+		//public bool IsOpenrecCommentNickname {
+		//	get => _options.IsOpenrecCommentNickname;
+		//	set => _options.IsOpenrecCommentNickname = value;
+		//}
 		///// <summary>
 		///// OPENRECのアイテムを読み上げるか
 		///// </summary>
@@ -195,76 +195,76 @@ namespace TCPSyncPlugin
 		/// <summary>
 		/// MIXCHのコメントを読み上げるか
 		/// </summary>
-		public bool IsMixchComment {
-			get => _options.IsMixchComment;
-			set => _options.IsMixchComment = value;
-		}
+		//public bool IsMixchComment {
+		//	get => _options.IsMixchComment;
+		//	set => _options.IsMixchComment = value;
+		//}
 		/// <summary>
 		/// MIXCHのコメントのコテハンを読み上げるか
 		/// </summary>
-		public bool IsMixchCommentNickname {
-			get => _options.IsMixchCommentNickname;
-			set => _options.IsMixchCommentNickname = value;
-		}
+		//public bool IsMixchCommentNickname {
+		//	get => _options.IsMixchCommentNickname;
+		//	set => _options.IsMixchCommentNickname = value;
+		//}
 		/// <summary>
 		/// MIXCHのコメントで最初だけ読むか
 		/// </summary>
-		public bool IsMixchCommentOnlyFirst {
-			get => _options.IsMixchCommentOnlyFirst;
-			set => _options.IsMixchCommentOnlyFirst = value;
-		}
+		//public bool IsMixchCommentOnlyFirst {
+		//	get => _options.IsMixchCommentOnlyFirst;
+		//	set => _options.IsMixchCommentOnlyFirst = value;
+		//}
 		/// <summary>
 		/// MIXCHのアイテムを読み上げるか
 		/// </summary>
-		public bool IsMixchItem {
-			get => _options.IsMixchItem;
-			set => _options.IsMixchItem = value;
-		}
+		//public bool IsMixchItem {
+		//	get => _options.IsMixchItem;
+		//	set => _options.IsMixchItem = value;
+		//}
 		/// <summary>
 		/// MIXCHのアイテムのコテハンを読み上げるか
 		/// </summary>
-		public bool IsMixchItemNickname {
-			get => _options.IsMixchItemNickname;
-			set => _options.IsMixchItemNickname = value;
-		}
+		//public bool IsMixchItemNickname {
+		//	get => _options.IsMixchItemNickname;
+		//	set => _options.IsMixchItemNickname = value;
+		//}
 		/// <summary>
 		/// MIXCHのシステムメッセージを読み上げるか
 		/// </summary>
-		public bool IsMixchSystem {
-			get => _options.IsMixchSystem;
-			set => _options.IsMixchSystem = value;
-		}
+		//public bool IsMixchSystem {
+		//	get => _options.IsMixchSystem;
+		//	set => _options.IsMixchSystem = value;
+		//}
 		#endregion //MIXCH
 
 		#region Twitch
 		/// <summary>
 		/// Twitchの接続メッセージを読み上げるか
 		/// </summary>
-		public bool IsTwitchConnect {
-			get => _options.IsTwitchConnect;
-			set => _options.IsTwitchConnect = value;
-		}
+		//public bool IsTwitchConnect {
+		//	get => _options.IsTwitchConnect;
+		//	set => _options.IsTwitchConnect = value;
+		//}
 		/// <summary>
 		/// Twitchの切断メッセージを読み上げるか
 		/// </summary>
-		public bool IsTwitchDisconnect {
-			get => _options.IsTwitchDisconnect;
-			set => _options.IsTwitchDisconnect = value;
-		}
+		//public bool IsTwitchDisconnect {
+		//	get => _options.IsTwitchDisconnect;
+		//	set => _options.IsTwitchDisconnect = value;
+		//}
 		/// <summary>
 		/// Twitchのコメントを読み上げるか
 		/// </summary>
-		public bool IsTwitchComment {
-			get => _options.IsTwitchComment;
-			set => _options.IsTwitchComment = value;
-		}
+		//public bool IsTwitchComment {
+		//	get => _options.IsTwitchComment;
+		//	set => _options.IsTwitchComment = value;
+		//}
 		/// <summary>
 		/// Twitchのコメントのコテハンを読み上げるか
 		/// </summary>
-		public bool IsTwitchCommentNickname {
-			get => _options.IsTwitchCommentNickname;
-			set => _options.IsTwitchCommentNickname = value;
-		}
+		//public bool IsTwitchCommentNickname {
+		//	get => _options.IsTwitchCommentNickname;
+		//	set => _options.IsTwitchCommentNickname = value;
+		//}
 		///// <summary>
 		///// Twitchのアイテムを読み上げるか
 		///// </summary>
@@ -287,142 +287,142 @@ namespace TCPSyncPlugin
 		/// <summary>
 		/// ニコ生の接続メッセージを読み上げるか
 		/// </summary>
-		public bool IsNicoConnect {
-			get => _options.IsNicoConnect;
-			set => _options.IsNicoConnect = value;
-		}
+		//public bool IsNicoConnect {
+		//	get => _options.IsNicoConnect;
+		//	set => _options.IsNicoConnect = value;
+		//}
 		/// <summary>
 		/// ニコ生の切断メッセージを読み上げるか
 		/// </summary>
-		public bool IsNicoDisconnect {
-			get => _options.IsNicoDisconnect;
-			set => _options.IsNicoDisconnect = value;
-		}
+		//public bool IsNicoDisconnect {
+		//	get => _options.IsNicoDisconnect;
+		//	set => _options.IsNicoDisconnect = value;
+		//}
 		/// <summary>
 		/// ニコ生のコメントを読み上げるか
 		/// </summary>
-		public bool IsNicoComment {
-			get => _options.IsNicoComment;
-			set => _options.IsNicoComment = value;
-		}
+		//public bool IsNicoComment {
+		//	get => _options.IsNicoComment;
+		//	set => _options.IsNicoComment = value;
+		//}
 		/// <summary>
 		/// ニコ生のコメントのコテハンを読み上げるか
 		/// </summary>
-		public bool IsNicoCommentNickname {
-			get => _options.IsNicoCommentNickname;
-			set => _options.IsNicoCommentNickname = value;
-		}
+		//public bool IsNicoCommentNickname {
+		//	get => _options.IsNicoCommentNickname;
+		//	set => _options.IsNicoCommentNickname = value;
+		//}
 		/// <summary>
 		/// ニコ生のアイテムを読み上げるか
 		/// </summary>
-		public bool IsNicoItem {
-			get => _options.IsNicoItem;
-			set => _options.IsNicoItem = value;
-		}
+		//public bool IsNicoItem {
+		//	get => _options.IsNicoItem;
+		//	set => _options.IsNicoItem = value;
+		//}
 		/// <summary>
 		/// ニコ生のアイテムのコテハンを読み上げるか
 		/// </summary>
-		public bool IsNicoItemNickname {
-			get => _options.IsNicoItemNickname;
-			set => _options.IsNicoItemNickname = value;
-		}
+		//public bool IsNicoItemNickname {
+		//	get => _options.IsNicoItemNickname;
+		//	set => _options.IsNicoItemNickname = value;
+		//}
 		/// <summary>
 		/// ニコ生の広告を読み上げるか
 		/// </summary>
-		public bool IsNicoAd {
-			get => _options.IsNicoAd;
-			set => _options.IsNicoAd = value;
-		}
+		//public bool IsNicoAd {
+		//	get => _options.IsNicoAd;
+		//	set => _options.IsNicoAd = value;
+		//}
 		/// <summary>
 		/// ニコ生のリクエストを読み上げるか
 		/// </summary>
-		public bool IsNicoSpi {
-			get => _options.IsNicoSpi;
-			set => _options.IsNicoSpi = value;
-		}
+		//public bool IsNicoSpi {
+		//	get => _options.IsNicoSpi;
+		//	set => _options.IsNicoSpi = value;
+		//}
 		/// <summary>
 		/// ニコ生のエモーションを読み上げるか
 		/// </summary>
-		public bool IsNicoEmotion {
-			get => _options.IsNicoEmotion;
-			set => _options.IsNicoEmotion = value;
-		}
+		//public bool IsNicoEmotion {
+		//	get => _options.IsNicoEmotion;
+		//	set => _options.IsNicoEmotion = value;
+		//}
 		#endregion //ニコ生
 
 		#region Twicas
 		/// <summary>
 		/// Twicasの接続メッセージを読み上げるか
 		/// </summary>
-		public bool IsTwicasConnect {
-			get => _options.IsTwicasConnect;
-			set => _options.IsTwicasConnect = value;
-		}
+		//public bool IsTwicasConnect {
+		//	get => _options.IsTwicasConnect;
+		//	set => _options.IsTwicasConnect = value;
+		//}
 		/// <summary>
 		/// Twicasの切断メッセージを読み上げるか
 		/// </summary>
-		public bool IsTwicasDisconnect {
-			get => _options.IsTwicasDisconnect;
-			set => _options.IsTwicasDisconnect = value;
-		}
+		//public bool IsTwicasDisconnect {
+		//	get => _options.IsTwicasDisconnect;
+		//	set => _options.IsTwicasDisconnect = value;
+		//}
 		/// <summary>
 		/// Twicasのコメントを読み上げるか
 		/// </summary>
-		public bool IsTwicasComment {
-			get => _options.IsTwicasComment;
-			set => _options.IsTwicasComment = value;
-		}
+		//public bool IsTwicasComment {
+		//	get => _options.IsTwicasComment;
+		//	set => _options.IsTwicasComment = value;
+		//}
 		/// <summary>
 		/// Twicasのコメントのコテハンを読み上げるか
 		/// </summary>
-		public bool IsTwicasCommentNickname {
-			get => _options.IsTwicasCommentNickname;
-			set => _options.IsTwicasCommentNickname = value;
-		}
+		//public bool IsTwicasCommentNickname {
+		//	get => _options.IsTwicasCommentNickname;
+		//	set => _options.IsTwicasCommentNickname = value;
+		//}
 		/// <summary>
 		/// Twicasのアイテムを読み上げるか
 		/// </summary>
-		public bool IsTwicasItem {
-			get => _options.IsTwicasItem;
-			set => _options.IsTwicasItem = value;
-		}
+		//public bool IsTwicasItem {
+		//	get => _options.IsTwicasItem;
+		//	set => _options.IsTwicasItem = value;
+		//}
 		/// <summary>
 		/// Twicasのアイテムのコテハンを読み上げるか
 		/// </summary>
-		public bool IsTwicasItemNickname {
-			get => _options.IsTwicasItemNickname;
-			set => _options.IsTwicasItemNickname = value;
-		}
+		//public bool IsTwicasItemNickname {
+		//	get => _options.IsTwicasItemNickname;
+		//	set => _options.IsTwicasItemNickname = value;
+		//}
 		#endregion //Twicas
 
 		#region LINELIVE
 		/// <summary>
 		/// LINELIVEの接続メッセージを読み上げるか
 		/// </summary>
-		public bool IsLineLiveConnect {
-			get => _options.IsLineLiveConnect;
-			set => _options.IsLineLiveConnect = value;
-		}
+		//public bool IsLineLiveConnect {
+		//	get => _options.IsLineLiveConnect;
+		//	set => _options.IsLineLiveConnect = value;
+		//}
 		/// <summary>
 		/// LINELIVEの切断メッセージを読み上げるか
 		/// </summary>
-		public bool IsLineLiveDisconnect {
-			get => _options.IsLineLiveDisconnect;
-			set => _options.IsLineLiveDisconnect = value;
-		}
+		//public bool IsLineLiveDisconnect {
+		//	get => _options.IsLineLiveDisconnect;
+		//	set => _options.IsLineLiveDisconnect = value;
+		//}
 		/// <summary>
 		/// LINELIVEのコメントを読み上げるか
 		/// </summary>
-		public bool IsLineLiveComment {
-			get => _options.IsLineLiveComment;
-			set => _options.IsLineLiveComment = value;
-		}
+		//public bool IsLineLiveComment {
+		//	get => _options.IsLineLiveComment;
+		//	set => _options.IsLineLiveComment = value;
+		//}
 		/// <summary>
 		/// LINELIVEのコメントのコテハンを読み上げるか
 		/// </summary>
-		public bool IsLineLiveCommentNickname {
-			get => _options.IsLineLiveCommentNickname;
-			set => _options.IsLineLiveCommentNickname = value;
-		}
+		//public bool IsLineLiveCommentNickname {
+		//	get => _options.IsLineLiveCommentNickname;
+		//	set => _options.IsLineLiveCommentNickname = value;
+		//}
 		///// <summary>
 		///// LINELIVEのアイテムを読み上げるか
 		///// </summary>
@@ -445,232 +445,232 @@ namespace TCPSyncPlugin
 		/// <summary>
 		/// ふわっちの接続メッセージを読み上げるか
 		/// </summary>
-		public bool IsWhowatchConnect {
-			get => _options.IsWhowatchConnect;
-			set => _options.IsWhowatchConnect = value;
-		}
+		//public bool IsWhowatchConnect {
+		//	get => _options.IsWhowatchConnect;
+		//	set => _options.IsWhowatchConnect = value;
+		//}
 		/// <summary>
 		/// ふわっちの切断メッセージを読み上げるか
 		/// </summary>
-		public bool IsWhowatchDisconnect {
-			get => _options.IsWhowatchDisconnect;
-			set => _options.IsWhowatchDisconnect = value;
-		}
+		//public bool IsWhowatchDisconnect {
+		//	get => _options.IsWhowatchDisconnect;
+		//	set => _options.IsWhowatchDisconnect = value;
+		//}
 		/// <summary>
 		/// ふわっちのコメントを読み上げるか
 		/// </summary>
-		public bool IsWhowatchComment {
-			get => _options.IsWhowatchComment;
-			set => _options.IsWhowatchComment = value;
-		}
+		//public bool IsWhowatchComment {
+		//	get => _options.IsWhowatchComment;
+		//	set => _options.IsWhowatchComment = value;
+		//}
 		/// <summary>
 		/// ふわっちのコメントのコテハンを読み上げるか
 		/// </summary>
-		public bool IsWhowatchCommentNickname {
-			get => _options.IsWhowatchCommentNickname;
-			set => _options.IsWhowatchCommentNickname = value;
-		}
+		//public bool IsWhowatchCommentNickname {
+		//	get => _options.IsWhowatchCommentNickname;
+		//	set => _options.IsWhowatchCommentNickname = value;
+		//}
 		/// <summary>
 		/// ふわっちのアイテムを読み上げるか
 		/// </summary>
-		public bool IsWhowatchItem {
-			get => _options.IsWhowatchItem;
-			set => _options.IsWhowatchItem = value;
-		}
+		//public bool IsWhowatchItem {
+		//	get => _options.IsWhowatchItem;
+		//	set => _options.IsWhowatchItem = value;
+		//}
 		/// <summary>
 		/// ふわっちのアイテムのコテハンを読み上げるか
 		/// </summary>
-		public bool IsWhowatchItemNickname {
-			get => _options.IsWhowatchItemNickname;
-			set => _options.IsWhowatchItemNickname = value;
-		}
+		//public bool IsWhowatchItemNickname {
+		//	get => _options.IsWhowatchItemNickname;
+		//	set => _options.IsWhowatchItemNickname = value;
+		//}
 		#endregion //ふわっち
 
 		#region Mirrativ
 		/// <summary>
 		/// Mirrativの接続メッセージを読み上げるか
 		/// </summary>
-		public bool IsMirrativConnect {
-			get => _options.IsMirrativConnect;
-			set => _options.IsMirrativConnect = value;
-		}
+		//public bool IsMirrativConnect {
+		//	get => _options.IsMirrativConnect;
+		//	set => _options.IsMirrativConnect = value;
+		//}
 		/// <summary>
 		/// Mirrativの切断メッセージを読み上げるか
 		/// </summary>
-		public bool IsMirrativDisconnect {
-			get => _options.IsMirrativDisconnect;
-			set => _options.IsMirrativDisconnect = value;
-		}
+		//public bool IsMirrativDisconnect {
+		//	get => _options.IsMirrativDisconnect;
+		//	set => _options.IsMirrativDisconnect = value;
+		//}
 		/// <summary>
 		/// Mirrativのコメントを読み上げるか
 		/// </summary>
-		public bool IsMirrativComment {
-			get => _options.IsMirrativComment;
-			set => _options.IsMirrativComment = value;
-		}
+		//public bool IsMirrativComment {
+		//	get => _options.IsMirrativComment;
+		//	set => _options.IsMirrativComment = value;
+		//}
 		/// <summary>
 		/// Mirrativのコメントのコテハンを読み上げるか
 		/// </summary>
-		public bool IsMirrativCommentNickname {
-			get => _options.IsMirrativCommentNickname;
-			set => _options.IsMirrativCommentNickname = value;
-		}
+		//public bool IsMirrativCommentNickname {
+		//	get => _options.IsMirrativCommentNickname;
+		//	set => _options.IsMirrativCommentNickname = value;
+		//}
 		/// <summary>
 		/// Mirrativの入室メッセージを読み上げるか
 		/// </summary>
-		public bool IsMirrativJoinRoom {
-			get => _options.IsMirrativJoinRoom;
-			set => _options.IsMirrativJoinRoom = value;
-		}
+		//public bool IsMirrativJoinRoom {
+		//	get => _options.IsMirrativJoinRoom;
+		//	set => _options.IsMirrativJoinRoom = value;
+		//}
 		/// <summary>
 		/// Mirrativのアイテムを読み上げるか
 		/// </summary>
-		public bool IsMirrativItem {
-			get => _options.IsMirrativItem;
-			set => _options.IsMirrativItem = value;
-		}
+		//public bool IsMirrativItem {
+		//	get => _options.IsMirrativItem;
+		//	set => _options.IsMirrativItem = value;
+		//}
 		#endregion //Mirrativ
 
 		#region Periscope
 		/// <summary>
 		/// Periscopeの接続メッセージを読み上げるか
 		/// </summary>
-		public bool IsPeriscopeConnect {
-			get => _options.IsPeriscopeConnect;
-			set => _options.IsPeriscopeConnect = value;
-		}
+		//public bool IsPeriscopeConnect {
+		//	get => _options.IsPeriscopeConnect;
+		//	set => _options.IsPeriscopeConnect = value;
+		//}
 		/// <summary>
 		/// Periscopeの切断メッセージを読み上げるか
 		/// </summary>
-		public bool IsPeriscopeDisconnect {
-			get => _options.IsPeriscopeDisconnect;
-			set => _options.IsPeriscopeDisconnect = value;
-		}
+		//public bool IsPeriscopeDisconnect {
+		//	get => _options.IsPeriscopeDisconnect;
+		//	set => _options.IsPeriscopeDisconnect = value;
+		//}
 		/// <summary>
 		/// Periscopeのコメントを読み上げるか
 		/// </summary>
-		public bool IsPeriscopeComment {
-			get => _options.IsPeriscopeComment;
-			set => _options.IsPeriscopeComment = value;
-		}
+		//public bool IsPeriscopeComment {
+		//	get => _options.IsPeriscopeComment;
+		//	set => _options.IsPeriscopeComment = value;
+		//}
 		/// <summary>
 		/// Periscopeのコメントのコテハンを読み上げるか
 		/// </summary>
-		public bool IsPeriscopeCommentNickname {
-			get => _options.IsPeriscopeCommentNickname;
-			set => _options.IsPeriscopeCommentNickname = value;
-		}
+		//public bool IsPeriscopeCommentNickname {
+		//	get => _options.IsPeriscopeCommentNickname;
+		//	set => _options.IsPeriscopeCommentNickname = value;
+		//}
 		/// <summary>
 		/// Periscopeの入室メッセージを読み上げるか
 		/// </summary>
-		public bool IsPeriscopeJoin {
-			get => _options.IsPeriscopeJoin;
-			set => _options.IsPeriscopeJoin = value;
-		}
+		//public bool IsPeriscopeJoin {
+		//	get => _options.IsPeriscopeJoin;
+		//	set => _options.IsPeriscopeJoin = value;
+		//}
 		/// <summary>
 		/// Periscopeのアイテムを読み上げるか
 		/// </summary>
-		public bool IsPeriscopeLeave {
-			get => _options.IsPeriscopeLeave;
-			set => _options.IsPeriscopeLeave = value;
-		}
+		//public bool IsPeriscopeLeave {
+		//	get => _options.IsPeriscopeLeave;
+		//	set => _options.IsPeriscopeLeave = value;
+		//}
 		#endregion //Periscope
 
 		#region Mixer
 		/// <summary>
 		/// Mixerの接続メッセージを読み上げるか
 		/// </summary>
-		public bool IsMixerConnect {
-			get => _options.IsMixerConnect;
-			set => _options.IsMixerConnect = value;
-		}
+		//public bool IsMixerConnect {
+		//	get => _options.IsMixerConnect;
+		//	set => _options.IsMixerConnect = value;
+		//}
 		/// <summary>
 		/// Mixerの切断メッセージを読み上げるか
 		/// </summary>
-		public bool IsMixerDisconnect {
-			get => _options.IsMixerDisconnect;
-			set => _options.IsMixerDisconnect = value;
-		}
+		//public bool IsMixerDisconnect {
+		//	get => _options.IsMixerDisconnect;
+		//	set => _options.IsMixerDisconnect = value;
+		//}
 		/// <summary>
 		/// Mixerのコメントを読み上げるか
 		/// </summary>
-		public bool IsMixerComment {
-			get => _options.IsMixerComment;
-			set => _options.IsMixerComment = value;
-		}
+		//public bool IsMixerComment {
+		//	get => _options.IsMixerComment;
+		//	set => _options.IsMixerComment = value;
+		//}
 		/// <summary>
 		/// Mixerのコメントのコテハンを読み上げるか
 		/// </summary>
-		public bool IsMixerCommentNickname {
-			get => _options.IsMixerCommentNickname;
-			set => _options.IsMixerCommentNickname = value;
-		}
+		//public bool IsMixerCommentNickname {
+		//	get => _options.IsMixerCommentNickname;
+		//	set => _options.IsMixerCommentNickname = value;
+		//}
 		/// <summary>
 		/// Mixerの入室メッセージを読み上げるか
 		/// </summary>
-		public bool IsMixerJoin {
-			get => _options.IsMixerJoin;
-			set => _options.IsMixerJoin = value;
-		}
+		//public bool IsMixerJoin {
+		//	get => _options.IsMixerJoin;
+		//	set => _options.IsMixerJoin = value;
+		//}
 		/// <summary>
 		/// Mixerのアイテムを読み上げるか
 		/// </summary>
-		public bool IsMixerLeave {
-			get => _options.IsMixerLeave;
-			set => _options.IsMixerLeave = value;
-		}
+		//public bool IsMixerLeave {
+		//	get => _options.IsMixerLeave;
+		//	set => _options.IsMixerLeave = value;
+		//}
 		#endregion //Mixer
 
 		#region Mildom
 		/// <summary>
 		/// Mildomの接続メッセージを読み上げるか
 		/// </summary>
-		public bool IsMildomConnect {
-			get => _options.IsMildomConnect;
-			set => _options.IsMildomConnect = value;
-		}
+		//public bool IsMildomConnect {
+		//	get => _options.IsMildomConnect;
+		//	set => _options.IsMildomConnect = value;
+		//}
 		/// <summary>
 		/// Mildomの切断メッセージを読み上げるか
 		/// </summary>
-		public bool IsMildomDisconnect {
-			get => _options.IsMildomDisconnect;
-			set => _options.IsMildomDisconnect = value;
-		}
+		//public bool IsMildomDisconnect {
+		//	get => _options.IsMildomDisconnect;
+		//	set => _options.IsMildomDisconnect = value;
+		//}
 		/// <summary>
 		/// Mildomのコメントを読み上げるか
 		/// </summary>
-		public bool IsMildomComment {
-			get => _options.IsMildomComment;
-			set => _options.IsMildomComment = value;
-		}
+		//public bool IsMildomComment {
+		//	get => _options.IsMildomComment;
+		//	set => _options.IsMildomComment = value;
+		//}
 		/// <summary>
 		/// Mildomのコメントのコテハンを読み上げるか
 		/// </summary>
-		public bool IsMildomCommentNickname {
-			get => _options.IsMildomCommentNickname;
-			set => _options.IsMildomCommentNickname = value;
-		}
+		//public bool IsMildomCommentNickname {
+		//	get => _options.IsMildomCommentNickname;
+		//	set => _options.IsMildomCommentNickname = value;
+		//}
 		/// <summary>
 		/// MildomのコメントのスタンプIDを読み上げるか
 		/// </summary>
-		public bool IsMildomCommentStampId {
-			get => _options.IsMildomCommentStampId;
-			set => _options.IsMildomCommentStampId = value;
-		}
+		//public bool IsMildomCommentStampId {
+		//	get => _options.IsMildomCommentStampId;
+		//	set => _options.IsMildomCommentStampId = value;
+		//}
 		/// <summary>
 		/// Mildomの入室メッセージを読み上げるか
 		/// </summary>
-		public bool IsMildomJoin {
-			get => _options.IsMildomJoin;
-			set => _options.IsMildomJoin = value;
-		}
+		//public bool IsMildomJoin {
+		//	get => _options.IsMildomJoin;
+		//	set => _options.IsMildomJoin = value;
+		//}
 		/// <summary>
 		/// Mildomのアイテムを読み上げるか
 		/// </summary>
-		public bool IsMildomLeave {
-			get => _options.IsMildomLeave;
-			set => _options.IsMildomLeave = value;
-		}
+		//public bool IsMildomLeave {
+		//	get => _options.IsMildomLeave;
+		//	set => _options.IsMildomLeave = value;
+		//}
 		#endregion //Mildom
 
 		#region ShowRoom
@@ -693,17 +693,17 @@ namespace TCPSyncPlugin
 		/// <summary>
 		/// ShowRoomのコメントを読み上げるか
 		/// </summary>
-		public bool IsShowRoomComment {
-			get => _options.IsShowRoomComment;
-			set => _options.IsShowRoomComment = value;
-		}
+		//public bool IsShowRoomComment {
+		//	get => _options.IsShowRoomComment;
+		//	set => _options.IsShowRoomComment = value;
+		//}
 		/// <summary>
 		/// ShowRoomのコメントのコテハンを読み上げるか
 		/// </summary>
-		public bool IsShowRoomCommentNickname {
-			get => _options.IsShowRoomCommentNickname;
-			set => _options.IsShowRoomCommentNickname = value;
-		}
+		//public bool IsShowRoomCommentNickname {
+		//	get => _options.IsShowRoomCommentNickname;
+		//	set => _options.IsShowRoomCommentNickname = value;
+		//}
 		/// <summary>
 		/// ShowRoomの入室メッセージを読み上げるか
 		/// </summary>
@@ -742,17 +742,17 @@ namespace TCPSyncPlugin
 		/// <summary>
 		/// BigoLiveのコメントを読み上げるか
 		/// </summary>
-		public bool IsBigoLiveComment {
-			get => _options.IsBigoLiveComment;
-			set => _options.IsBigoLiveComment = value;
-		}
+		//public bool IsBigoLiveComment {
+		//	get => _options.IsBigoLiveComment;
+		//	set => _options.IsBigoLiveComment = value;
+		//}
 		/// <summary>
 		/// BigoLiveのコメントのコテハンを読み上げるか
 		/// </summary>
-		public bool IsBigoLiveCommentNickname {
-			get => _options.IsBigoLiveCommentNickname;
-			set => _options.IsBigoLiveCommentNickname = value;
-		}
+		//public bool IsBigoLiveCommentNickname {
+		//	get => _options.IsBigoLiveCommentNickname;
+		//	set => _options.IsBigoLiveCommentNickname = value;
+		//}
 		/// <summary>
 		/// BigoLiveの入室メッセージを読み上げるか
 		/// </summary>
