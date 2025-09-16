@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
-using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using BigoSitePlugin;
+using Common;
 using LineLiveSitePlugin;
 using MildomSitePlugin;
 using MirrativSitePlugin;
@@ -15,20 +15,23 @@ using NicoSitePlugin;
 using OpenrecSitePlugin;
 using PeriscopeSitePlugin;
 using Plugin;
-using PluginCommon;
 using ShowRoomSitePlugin;
 using SitePlugin;
 using TwicasSitePlugin;
 using TwitchSitePlugin;
 using WhowatchSitePlugin;
 using YouTubeLiveSitePlugin;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement.StartPanel;
 
 namespace TCPSyncPlugin
 {
 	static class MessageParts
 	{
-		public static string ToTextWithImageURL(this IEnumerable<IMessagePart> parts)
+		/// <summary>
+		/// コメント中のスタンプなどの画像URLを画像タグに変換する
+		/// </summary>
+		/// <param name="parts"></param>
+		/// <returns></returns>
+		public static string ToTextWithImageTag(this IEnumerable<IMessagePart> parts)
 		{
 			string s = "";
 			if (parts != null) {
@@ -38,23 +41,48 @@ namespace TCPSyncPlugin
 					} else if (part is IMessageImage image) {
 						s += $"<img={image.Url},{image.X},{image.Y},{image.Width},{image.Height},{image.Alt}>";
 					} else if (part is IMessageRemoteSvg remoteSvg) {
-						// 通常の絵文字がここに来る。Altがそのまま Unicode になっているのでそれを送信する
+						// 通常の絵文字がここに来る。Altが Unicode になっているのでそのまま送信する
 						s += remoteSvg.Alt;
 						//s += $"<svg={remoteSvg.Url},{remoteSvg.Width},{remoteSvg.Height},{remoteSvg.Alt}>";
+					} else if (part is MessageSvgData svg) {
+						s += svg.Data;
 					} else {
-
+						s += part.ToString();
 					}
 				}
 			}
 			return s;
 		}
 
-		public static string ToTextWithIconURL(this IMessageImage UserIcon)
+		/// <summary>
+		/// URLテキストを画像タグに変換する
+		/// </summary>
+		/// <param name="imageURL"></param>
+		/// <returns></returns>
+		public static string ToImageTag(this string imageURL)
 		{
+			return $"<img={imageURL},0,0,0,0,0>";
+		}
+
+		/// <summary>
+		/// ユーザーアイコン形式をユーザーアイコンタグに変換する
+		/// </summary>
+		/// <param name="UserIcon"></param>
+		/// <returns></returns>
+		public static string ToUserIconTag(this IMessageImage UserIcon)
+		{
+			if (UserIcon == null) {
+				return "";
+			}
 			return $"<usericon={UserIcon.Url},{UserIcon.X},{UserIcon.Y},{UserIcon.Width},{UserIcon.Height},{UserIcon.Alt}>";
 		}
 
-		public static string ToTextWithIconURL(this string UserIcon)
+		/// <summary>
+		/// URLテキストをユーザーアイコンタグに変換する
+		/// </summary>
+		/// <param name="UserIcon"></param>
+		/// <returns></returns>
+		public static string ToUserIconTag(this string UserIcon)
 		{
 			return $"<usericon={UserIcon},0,0,0,0,{"?"}>";
 		}
@@ -65,9 +93,14 @@ namespace TCPSyncPlugin
 	{
 		class Payload
 		{
+			public string type;
+			public string messageId;
+			public string userId;
 			public string icon;
 			public string name;
 			public string comment;
+			public string animatedImageURL;
+			public DateTime postedAt;
 		}
 
 		const int port = 50000;
@@ -78,7 +111,7 @@ namespace TCPSyncPlugin
 		private Options _options;
 		ConfigView _settingsView;
 
-		public string Name => "TCP連携";
+		public string Name => "TCP連携 by Twilight Wings Studio -とわすた-";
 		public string Description => "TCP通信によるアプリケーション間の連携を行うためのプラグインです";
 		public IPluginHost Host { get; set; }
 
@@ -105,16 +138,16 @@ namespace TCPSyncPlugin
 		void AcceptClients()
 		{
 			// 不要なソケットの削除
-			List<TcpClient> endSockets = new List<TcpClient>();
+			List<TcpClient> terminateSockets = new List<TcpClient>();
 			foreach (TcpClient client in tcpClients) {
 				if (!client.Connected) {
-					endSockets.Add(client);
+					terminateSockets.Add(client);
 				}
 			}
-			foreach (TcpClient client in endSockets) {
+			foreach (TcpClient client in terminateSockets) {
 				tcpClients.Remove(client);
 			}
-			endSockets.Clear();
+			terminateSockets.Clear();
 
 			// 新しく接続するソケットの許可
 			while (listener.Pending()) {
@@ -122,19 +155,13 @@ namespace TCPSyncPlugin
 			}
 		}
 
-		void SendCommentData(string IconURL, string name, string comment)
+		void SendCommentData(Payload payload)
 		{
 			try {
 				AcceptClients();
 
 				foreach (TcpClient tcpClient in tcpClients) {
 					NetworkStream stream = tcpClient.GetStream();
-					// JSONにするデータ
-					var payload = new Payload {
-						icon = IconURL,
-						name = name,
-						comment = comment
-					};
 
 					string json = JsonConvert.SerializeObject(payload);
 					byte[] data = Encoding.UTF8.GetBytes(json);
@@ -182,36 +209,22 @@ namespace TCPSyncPlugin
 			if (!_options.IsEnabled || messageMetadata.IsNgUser || messageMetadata.IsInitialComment || (messageMetadata.Is184 && !_options.Want184Read))
 				return;
 
-			var (IconURL, name, comment) = GetData(message, _options);
+			Payload payload = GetData(message, _options);
 
-			//nameがnullでは無い場合かつUser.Nicknameがある場合はNicknameを採用
-			if (!string.IsNullOrEmpty(name) && messageMetadata.User != null && !string.IsNullOrEmpty(messageMetadata.User.Nickname)) {
-				name = messageMetadata.User.Nickname;
+			// nameがnullでは無い場合かつUser.Nicknameがある場合はNicknameを採用
+			if (!string.IsNullOrEmpty(payload.name) &&
+				messageMetadata.User != null &&
+				!string.IsNullOrEmpty(messageMetadata.User.Nickname)) {
+				payload.name = messageMetadata.User.Nickname;
 			}
-
-			//とりあえず何も確認せずにコメントを送信する。起動していなかったら例外が起きる。
-
-			var dataToRead = "";//棒読みちゃんに読んでもらう文字列
-			if (_options.IsReadHandleName && !string.IsNullOrEmpty(name)) {
+			if (_options.IsReadHandleName && !string.IsNullOrEmpty(payload.name)) {
 				if (_options.IsAppendNickTitle) {
-					name += _options.NickTitle;
+					payload.name += _options.NickTitle;
 				}
-
-				dataToRead += name;
-			}
-			if (_options.IsReadComment && !string.IsNullOrEmpty(comment)) {
-				if (!string.IsNullOrEmpty(dataToRead))//空欄で無い場合、つまり名前も読み上げる場合は名前とコメントの間にスペースを入れる。こうすると名前とコメントの間で一呼吸入れてくれる
-				{
-					dataToRead += " ";
-				}
-				dataToRead += comment;
-			}
-			if (string.IsNullOrEmpty(dataToRead)) {
-				return;
 			}
 
 			// 送信
-			SendCommentData(IconURL, name, comment);
+			SendCommentData(payload);
 		}
 
 		void IPlugin.OnTopmostChanged(bool isTopmost)
@@ -235,266 +248,895 @@ namespace TCPSyncPlugin
 			_settingsView.Show();
 		}
 
-		private static (string IconURL, string name, string comment) GetData(ISiteMessage message, Options options)
+		/// <summary>
+		/// 
+		/// </summary>
+		/// <param name="msg"></param>
+		/// <param name="opt"></param>
+		/// <returns></returns>
+		static Payload GetData(ISiteMessage msg, Options opt)
 		{
-			string icon = null;
-			string name = null;
-			string comment = null;
-			if (false) {
-			} else if (message is IYouTubeLiveMessage youTubeLiveMessage) {
-				switch (youTubeLiveMessage.YouTubeLiveMessageType) {
-				case YouTubeLiveMessageType.Connected:
-					// 接続メッセージ
-					comment = (youTubeLiveMessage as IYouTubeLiveConnected).Text;
-					break;
-				case YouTubeLiveMessageType.Disconnected:
-					// 切断メッセージ
-					comment = (youTubeLiveMessage as IYouTubeLiveDisconnected).Text;
-					break;
-				case YouTubeLiveMessageType.Comment:
-					icon = (youTubeLiveMessage as IYouTubeLiveComment).UserIcon.ToTextWithIconURL();
-					name = (youTubeLiveMessage as IYouTubeLiveComment).NameItems.ToText();
-					comment = (youTubeLiveMessage as IYouTubeLiveComment).CommentItems.ToTextWithImageURL();
-					break;
-				case YouTubeLiveMessageType.Superchat:
-					var superChat = youTubeLiveMessage as IYouTubeLiveSuperchat;
-					icon = superChat.UserIcon.ToTextWithIconURL();
-					name = superChat.NameItems.ToText();
-					var text = superChat.CommentItems.ToTextWithImageURL();
-					var amount = superChat.PurchaseAmount;
-					comment = amount + Environment.NewLine + text;
-					break;
-				case YouTubeLiveMessageType.Membership:
-					var membership = youTubeLiveMessage as IYouTubeLiveMembership;
-					icon = membership.UserIcon.ToTextWithIconURL();
-					name = membership.NameItems.ToText();
-					comment = membership.CommentItems.ToText();
-					break;
-				}
-			} else if (message is IOpenrecMessage openrecMessage) {
-				switch (openrecMessage.OpenrecMessageType) {
-				case OpenrecMessageType.Connected:
-					name = null;
-					comment = (openrecMessage as IOpenrecConnected).Text;
-					break;
-				case OpenrecMessageType.Disconnected:
-					name = null;
-					comment = (openrecMessage as IOpenrecDisconnected).Text;
-					break;
-				case OpenrecMessageType.Comment:
-					//icon = (openrecMessage as IOpenrecComment).UserIcon.ToTextWithIconURL();
-					name = (openrecMessage as IOpenrecComment).NameItems.ToText();
-					comment = (openrecMessage as IOpenrecComment).MessageItems.ToText();
-					break;
-				}
-			} else if (message is IMixchMessage mixchMessage) {
-				switch (mixchMessage.MixchMessageType) {
-				case MixchMessageType.Comment:
-					name = mixchMessage.NameItems.ToText();
-					comment = mixchMessage.MessageItems.ToText();
-					break;
-				case MixchMessageType.SuperComment:
-				case MixchMessageType.Stamp:
-				case MixchMessageType.PoiPoi:
-				case MixchMessageType.Item:
-				case MixchMessageType.CoinBox:
-					name = mixchMessage.NameItems.ToText();
-					comment = mixchMessage.MessageItems.ToText();
-					break;
-				case MixchMessageType.Share:
-				case MixchMessageType.EnterNewbie:
-				case MixchMessageType.EnterLevel:
-				case MixchMessageType.Follow:
-				case MixchMessageType.EnterFanclub:
-					comment = mixchMessage.MessageItems.ToText();
-					break;
-				}
-			} else if (message is ITwitchMessage twitchMessage) {
-				switch (twitchMessage.TwitchMessageType) {
-				case TwitchMessageType.Connected:
-					comment = (twitchMessage as ITwitchConnected).Text;
-					break;
-				case TwitchMessageType.Disconnected:
-					comment = (twitchMessage as ITwitchDisconnected).Text;
-					break;
-				case TwitchMessageType.Comment:
-					icon = (twitchMessage as ITwitchComment).UserIcon.ToTextWithIconURL();
-					name = (twitchMessage as ITwitchComment).DisplayName;
-					comment = (twitchMessage as ITwitchComment).CommentItems.ToTextWithImageURL();
-					break;
-				}
-			} else if (message is INicoMessage NicoMessage) {
-				switch (NicoMessage.NicoMessageType) {
-				case NicoMessageType.Connected:
-					comment = (NicoMessage as INicoConnected).Text;
-					break;
-				case NicoMessageType.Disconnected:
-					comment = (NicoMessage as INicoDisconnected).Text;
-					break;
-				case NicoMessageType.Comment:
-					name = (NicoMessage as INicoComment).UserName;
-					comment = (NicoMessage as INicoComment).Text;
-					break;
-				case NicoMessageType.Item:
-					//name = (NicoMessage as INicoItem).NameItems.ToText();
-					comment = (NicoMessage as INicoGift).Text;
-					break;
-				case NicoMessageType.Ad:
-					name = null;
-					comment = (NicoMessage as INicoAd).Text;
-					break;
-				case NicoMessageType.Spi:
-					name = null;
-					comment = (NicoMessage as INicoSpi).Text;
-					break;
-				}
-			} else if (message is ITwicasMessage twicasMessage) {
-				switch (twicasMessage.TwicasMessageType) {
-				case TwicasMessageType.Connected:
-					comment = (twicasMessage as ITwicasConnected).Text;
-					break;
-				case TwicasMessageType.Disconnected:
-					comment = (twicasMessage as ITwicasDisconnected).Text;
-					break;
-				case TwicasMessageType.Comment:
-					icon = (twicasMessage as ITwicasComment).UserIcon.ToTextWithIconURL();
-					name = (twicasMessage as ITwicasComment).UserName;
-					comment = (twicasMessage as ITwicasComment).CommentItems.ToText();
-					break;
-				case TwicasMessageType.Item:
-					icon = (twicasMessage as ITwicasComment).UserIcon.ToTextWithIconURL();
-					name = (twicasMessage as ITwicasItem).UserName;
-					comment = (twicasMessage as ITwicasItem).CommentItems.ToTextWithImageURL();
-					break;
-				}
-			} else if (message is ILineLiveMessage lineLiveMessage) {
-				switch (lineLiveMessage.LineLiveMessageType) {
-				case LineLiveMessageType.Connected:
-					comment = (lineLiveMessage as ILineLiveConnected).Text;
-					break;
-				case LineLiveMessageType.Disconnected:
-					comment = (lineLiveMessage as ILineLiveDisconnected).Text;
-					break;
-				case LineLiveMessageType.Comment:
-					icon = (lineLiveMessage as ILineLiveComment).UserIconUrl.ToTextWithIconURL();
-					name = (lineLiveMessage as ILineLiveComment).DisplayName;
-					comment = (lineLiveMessage as ILineLiveComment).Text;
-					break;
-				}
-			} else if (message is IWhowatchMessage whowatchMessage) {
-				switch (whowatchMessage.WhowatchMessageType) {
-				case WhowatchMessageType.Connected:
-					comment = (whowatchMessage as IWhowatchConnected).Text;
-					break;
-				case WhowatchMessageType.Disconnected:
-					comment = (whowatchMessage as IWhowatchDisconnected).Text;
-					break;
-				case WhowatchMessageType.Comment:
-					icon = (whowatchMessage as IWhowatchComment).UserIcon.ToTextWithIconURL();
-					name = (whowatchMessage as IWhowatchComment).UserName;
-					comment = (whowatchMessage as IWhowatchComment).Comment;
-					break;
-				case WhowatchMessageType.Item:
-					icon = (whowatchMessage as IWhowatchItem).UserIconUrl.ToTextWithIconURL();
-					name = (whowatchMessage as IWhowatchItem).UserName;
-					comment = (whowatchMessage as IWhowatchItem).Comment;
-					break;
-				}
-			} else if (message is IMirrativMessage mirrativMessage) {
-				switch (mirrativMessage.MirrativMessageType) {
-				case MirrativMessageType.Connected:
-					comment = (mirrativMessage as IMirrativConnected).Text;
-					break;
-				case MirrativMessageType.Disconnected:
-					comment = (mirrativMessage as IMirrativDisconnected).Text;
-					break;
-				case MirrativMessageType.Comment:
-					name = (mirrativMessage as IMirrativComment).UserName;
-					comment = (mirrativMessage as IMirrativComment).Text;
-					break;
-				case MirrativMessageType.JoinRoom:
-					icon = (mirrativMessage as IMirrativJoinRoom).UserIcon.ToTextWithIconURL();
-					name = (mirrativMessage as IMirrativJoinRoom).UserName;
-					comment = (mirrativMessage as IMirrativJoinRoom).Text;
-					break;
-				case MirrativMessageType.Item:
-					name = (mirrativMessage as IMirrativItem).UserName;
-					comment = (mirrativMessage as IMirrativItem).Text;
-					break;
-				}
-			} else if (message is IPeriscopeMessage PeriscopeMessage) {
-				switch (PeriscopeMessage.PeriscopeMessageType) {
-				case PeriscopeMessageType.Connected:
-					comment = (PeriscopeMessage as IPeriscopeConnected).Text;
-					break;
-				case PeriscopeMessageType.Disconnected:
-					comment = (PeriscopeMessage as IPeriscopeDisconnected).Text;
-					break;
-				case PeriscopeMessageType.Comment:
-					name = (PeriscopeMessage as IPeriscopeComment).DisplayName;
-					comment = (PeriscopeMessage as IPeriscopeComment).Text;
-					break;
-				case PeriscopeMessageType.Join:
-					name = null;
-					comment = (PeriscopeMessage as IPeriscopeJoin).Text;
-					break;
-				case PeriscopeMessageType.Leave:
-					name = null;
-					comment = (PeriscopeMessage as IPeriscopeLeave).Text;
-					break;
-				}
-			} else if (message is IMildomMessage MildomMessage) {
-				switch (MildomMessage.MildomMessageType) {
-				case MildomMessageType.Connected:
-					name = null;
-					comment = (MildomMessage as IMildomConnected).Text;
-					break;
-				case MildomMessageType.Disconnected:
-					name = null;
-					comment = (MildomMessage as IMildomDisconnected).Text;
-					break;
-				case MildomMessageType.Comment:
-					name = (MildomMessage as IMildomComment).UserName;
-					comment = (MildomMessage as IMildomComment).CommentItems.ToTextWithImageURL();
-					break;
-				case MildomMessageType.JoinRoom:
-					icon = (MildomMessage as IMildomJoinRoom).UserIcon.ToTextWithIconURL();
-					name = null;
-					comment = (MildomMessage as IMildomJoinRoom).CommentItems.ToText();
-					break;
-				//case MildomMessageType.Leave:
-				//    if (_options.IsMildomLeave)
-				//    {
-				//        name = null;
-				//        comment = (MildomMessage as IMildomLeave).CommentItems.ToText();
-				//    }
-				//    break;
-				case MildomMessageType.Gift:
-					name = (MildomMessage as IMildomGift).UserName;
-					var giftName = ((IMildomGift)MildomMessage).GiftName;
-					comment = $"{giftName}を贈りました";
-					break;
-				}
-			} else if (message is IShowRoomMessage showroomMessage) {
-				switch (showroomMessage.ShowRoomMessageType) {
-				case ShowRoomMessageType.Comment:
-					name = (showroomMessage as IShowRoomComment).UserName;
-					comment = (showroomMessage as IShowRoomComment).Text;
-					break;
-				default:
-					break;
-				}
-			} else if (message is IBigoMessage bigoMessage) {
-				switch (bigoMessage.BigoMessageType) {
-				case BigoMessageType.Comment:
-					name = (bigoMessage as IBigoComment).Name;
-					comment = (bigoMessage as IBigoComment).Message;
-					break;
-				default:
-					break;
-				}
+			Payload payload = null;
+
+			if (msg is IYouTubeLiveMessage youTubeLiveMessage) {
+				payload = GetYouTubeLiveData(youTubeLiveMessage);
+			} else if (msg is IOpenrecMessage openrecMessage) {
+				payload = GetOpenrecData(openrecMessage);
+			} else if (msg is IMixchMessage mixchMessage) {
+				payload = GetMixchData(mixchMessage);
+			} else if (msg is ITwitchMessage twitchMessage) {
+				payload = GetTwitchData(twitchMessage);
+			} else if (msg is INicoMessage NicoMessage) {
+				payload = GetNicoData(NicoMessage);
+			} else if (msg is ITwicasMessage twicasMessage) {
+				payload = GetTwicasData(twicasMessage);
+			} else if (msg is IWhowatchMessage whowatchMessage) {
+				payload = GetWhowatchData(whowatchMessage);
+			} else if (msg is IMirrativMessage mirrativMessage) {
+				payload = GetMirrativData(mirrativMessage);
+			} else if (msg is IShowRoomMessage showroomMessage) {
+				payload = GetShowRoomData(showroomMessage);
+			} else if (msg is IBigoMessage bigoMessage) {
+				payload = GetBigoData(bigoMessage);
+			} else if (msg is ILineLiveMessage lineLiveMessage) {
+				payload = GetLineLiveData(lineLiveMessage); // サ終
+			} else if (msg is IPeriscopeMessage PeriscopeMessage) {
+				payload = GetPeriscope(PeriscopeMessage); // サ終
+			} else if (msg is IMildomMessage MildomMessage) {
+				payload = GetMildomData(MildomMessage); // サ終
 			}
-			return (icon, name, comment);
+
+			return payload;
+		}
+
+		/// <summary>
+		/// YouTube
+		/// </summary>
+		static Payload GetYouTubeLiveData(IYouTubeLiveMessage message)
+		{
+			string type = string.Empty;
+			string messageId = string.Empty;
+			string userId = string.Empty;
+			string icon = string.Empty;
+			string name = string.Empty;
+			string comment = string.Empty;
+			string animatedImage = string.Empty;
+			DateTime postedAt = DateTime.MinValue;
+
+			type = message.SiteType.ToString() + "+" + message.YouTubeLiveMessageType.ToString();
+			switch (message.YouTubeLiveMessageType) {
+			case YouTubeLiveMessageType.Connected:
+				comment = (message as IYouTubeLiveConnected).Text;
+				break;
+			case YouTubeLiveMessageType.Disconnected:
+				comment = (message as IYouTubeLiveDisconnected).Text;
+				break;
+			case YouTubeLiveMessageType.Comment:
+				{
+					var detail = message as IYouTubeLiveComment;
+					messageId = detail.Id;
+					userId = detail.UserId;
+					icon = detail.UserIcon.ToUserIconTag();
+					name = detail.NameItems.ToTextWithImageTag();
+					comment = detail.CommentItems.ToTextWithImageTag();
+					postedAt = detail.PostedAt;
+				}
+				break;
+			case YouTubeLiveMessageType.Superchat:
+				{
+					var detail = message as IYouTubeLiveSuperchat;
+					messageId = detail.Id;
+					userId = detail.UserId;
+					icon = detail.UserIcon.ToUserIconTag();
+					name = detail.NameItems.ToTextWithImageTag();
+					comment = detail.PurchaseAmount + Environment.NewLine + detail.CommentItems.ToTextWithImageTag();
+					postedAt = detail.PostedAt;
+				}
+				break;
+			case YouTubeLiveMessageType.PaidSticker:
+				{
+					var detail = message as IYouTubeLivePaidSticker;
+					messageId = detail.Id;
+					userId = detail.UserId;
+					icon = detail.UserIcon.ToUserIconTag();
+					name = detail.NameItems.ToTextWithImageTag();
+					comment = detail.StickerTooltip + Environment.NewLine + detail.PurchaseAmount;
+					animatedImage = detail.StickerUrl;
+					postedAt = detail.PostedAt;
+				}
+				break;
+			case YouTubeLiveMessageType.SponsorshipsGiftPurchaseAnnouncement:
+				{
+					var detail = message as IYouTubeLiveSponsorshipsGiftPurchaseAnnouncement;
+					messageId = detail.Id;
+					userId = detail.UserId;
+					icon = detail.UserIcon.ToUserIconTag();
+					name = detail.NameItems.ToTextWithImageTag();
+					comment = detail.MessageItems.ToTextWithImageTag();
+					postedAt = detail.PostedAt;
+				}
+				break;
+			case YouTubeLiveMessageType.Membership:
+				{
+					var detail = message as IYouTubeLiveMembership;
+					messageId = detail.Id;
+					userId = detail.UserId;
+					icon = detail.UserIcon.ToUserIconTag();
+					name = detail.NameItems.ToTextWithImageTag();
+					var HeaderPrimaryTextItems = detail.HeaderPrimaryTextItems.ToTextWithImageTag();
+					HeaderPrimaryTextItems = HeaderPrimaryTextItems.Length > 0 ? HeaderPrimaryTextItems + Environment.NewLine : "";
+					var HeaderSubTextItems = detail.HeaderSubTextItems.ToTextWithImageTag();
+					HeaderSubTextItems = HeaderSubTextItems.Length > 0 ? HeaderSubTextItems + Environment.NewLine : "";
+					var c = detail.CommentItems.ToTextWithImageTag();
+					comment = HeaderPrimaryTextItems + HeaderSubTextItems + c;
+					postedAt = detail.PostedAt;
+				}
+				break;
+			}
+
+			return new Payload {
+				type = type,
+				messageId = messageId,
+				userId = userId,
+				icon = icon,
+				name = name,
+				comment = comment,
+				animatedImageURL = animatedImage,
+				postedAt = postedAt
+			};
+		}
+
+		/// <summary>
+		/// Twitch
+		/// </summary>
+		static Payload GetTwitchData(ITwitchMessage message)
+		{
+			string type = string.Empty;
+			string messageId = string.Empty;
+			string userId = string.Empty;
+			string icon = string.Empty;
+			string name = string.Empty;
+			string comment = string.Empty;
+			string animatedImage = string.Empty;
+			DateTime postedAt = DateTime.MinValue;
+
+			type = message.SiteType.ToString() + "+" + message.TwitchMessageType.ToString();
+			switch (message.TwitchMessageType) {
+			case TwitchMessageType.Connected:
+				comment = (message as ITwitchConnected).Text;
+				break;
+			case TwitchMessageType.Disconnected:
+				comment = (message as ITwitchDisconnected).Text;
+				break;
+			case TwitchMessageType.Comment:
+				{
+					var detail = message as ITwitchComment;
+					messageId = detail.Id;
+					userId = detail.UserName;
+					icon = detail.UserIcon.ToUserIconTag(); // Twitchにはユーザーアイコンが無いかも
+					name = detail.DisplayName;
+					comment = detail.CommentItems.ToTextWithImageTag();
+					if (DateTime.TryParse(detail.PostTime, out var result)) {
+						postedAt = result;
+					}
+				}
+				break;
+			case TwitchMessageType.Notice:
+				comment = (message as ITwitchNotice).Message;
+				break;
+			}
+
+			return new Payload {
+				type = type,
+				messageId = messageId,
+				userId = userId,
+				icon = icon,
+				name = name,
+				comment = comment,
+				animatedImageURL = animatedImage,
+				postedAt = postedAt
+			};
+		}
+
+		/// <summary>
+		/// ニコニコ動画
+		/// </summary>
+		static Payload GetNicoData(INicoMessage message)
+		{
+			string type = string.Empty;
+			string messageId = string.Empty;
+			string userId = string.Empty;
+			string icon = string.Empty;
+			string name = string.Empty;
+			string comment = string.Empty;
+			string animatedImage = string.Empty;
+			DateTime postedAt = DateTime.MinValue;
+
+			type = message.SiteType.ToString() + "+" + message.NicoMessageType.ToString();
+			switch (message.NicoMessageType) {
+			case NicoMessageType.Connected:
+				comment = (message as INicoConnected).Text;
+				break;
+			case NicoMessageType.Disconnected:
+				comment = (message as INicoDisconnected).Text;
+				break;
+			case NicoMessageType.Comment:
+				{
+					var detail = message as INicoComment;
+					messageId = detail.Id;
+					userId = detail.UserId;
+					//icon = detail.UserIcon.ToUserIconTag();
+					name = detail.UserName;
+					comment = detail.Text;
+					postedAt = detail.PostedAt;
+				}
+				break;
+			case NicoMessageType.Item:
+				{
+					var detail = message as INicoGift;
+					//messageId = detail.Id;
+					userId = detail.UserId;
+					//icon = detail.UserIcon.ToUserIconTag();
+					name = detail.ItemName;
+					comment = detail.ItemCount + Environment.NewLine + detail.Text;
+				}
+				break;
+			case NicoMessageType.Ad:
+				{
+					var detail = message as INicoAd;
+					//messageId = detail.Id;
+					userId = detail.UserId;
+					//icon = detail.UserIcon.ToUserIconTag();
+					name = detail.RoomName;
+					comment = detail.Text;
+					postedAt = detail.PostedAt;
+				}
+				break;
+			case NicoMessageType.Spi:
+				{
+					var detail = message as INicoSpi;
+					userId = detail.UserId;
+					comment = detail.Text;
+					postedAt = detail.PostedAt;
+				}
+				break;
+			case NicoMessageType.Emotion:
+				{
+					var detail = message as INicoEmotion;
+					//messageId = detail.Id;
+					userId = detail.UserId;
+					//icon = detail.UserIcon.ToUserIconTag();
+					//name = detail.UserName;
+					comment = detail.Content;
+					postedAt = detail.PostedAt;
+				}
+				break;
+			case NicoMessageType.Kick:
+				break;
+			case NicoMessageType.Info:
+				break;
+			case NicoMessageType.Ignored:
+				break;
+			}
+
+			return new Payload {
+				type = type,
+				messageId = messageId,
+				userId = userId,
+				icon = icon,
+				name = name,
+				comment = comment,
+				animatedImageURL = animatedImage,
+				postedAt = postedAt
+			};
+		}
+
+		/// <summary>
+		/// ツイキャス
+		/// </summary>
+		static Payload GetTwicasData(ITwicasMessage message)
+		{
+			string type = string.Empty;
+			string messageId = string.Empty;
+			string userId = string.Empty;
+			string icon = string.Empty;
+			string name = string.Empty;
+			string comment = string.Empty;
+			string animatedImage = string.Empty;
+			DateTime postedAt = DateTime.MinValue;
+
+			type = message.SiteType.ToString() + "+" + message.TwicasMessageType.ToString();
+			switch (message.TwicasMessageType) {
+			case TwicasMessageType.Connected:
+				comment = (message as ITwicasConnected).Text;
+				break;
+			case TwicasMessageType.Disconnected:
+				comment = (message as ITwicasDisconnected).Text;
+				break;
+			case TwicasMessageType.Comment:
+				{
+					var detail = message as ITwicasComment;
+					messageId = detail.Id;
+					userId = detail.UserId;
+					icon = detail.UserIcon.ToUserIconTag();
+					name = detail.UserName;
+					comment = detail.CommentItems.ToTextWithImageTag();
+					if (DateTime.TryParse(detail.PostTime, out var result)) {
+						postedAt = result;
+					}
+				}
+				break;
+			case TwicasMessageType.Item:
+				{
+					var detail = message as ITwicasItem;
+					//messageId = detail.Id;
+					userId = detail.UserId;
+					icon = detail.UserIcon.ToUserIconTag();
+					name = detail.UserName;
+					comment = detail.ItemName + Environment.NewLine + detail.CommentItems.ToTextWithImageTag();
+					//if (DateTime.TryParse(detail.PostTime, out var result)) {
+					//	postedAt = result;
+					//}
+				}
+				break;
+			}
+
+			return new Payload {
+				type = type,
+				messageId = messageId,
+				userId = userId,
+				icon = icon,
+				name = name,
+				comment = comment,
+				animatedImageURL = animatedImage,
+				postedAt = postedAt
+			};
+		}
+
+		/// <summary>
+		/// OpenRec
+		/// </summary>
+		static Payload GetOpenrecData(IOpenrecMessage message)
+		{
+			string type = string.Empty;
+			string messageId = string.Empty;
+			string userId = string.Empty;
+			string icon = string.Empty;
+			string name = string.Empty;
+			string comment = string.Empty;
+			string animatedImage = string.Empty;
+			DateTime postedAt = DateTime.MinValue;
+
+			type = message.SiteType.ToString() + "+" + message.OpenrecMessageType.ToString();
+			switch (message.OpenrecMessageType) {
+			case OpenrecMessageType.Connected:
+				name = null;
+				comment = (message as IOpenrecConnected).Text;
+				break;
+			case OpenrecMessageType.Disconnected:
+				name = null;
+				comment = (message as IOpenrecDisconnected).Text;
+				break;
+			case OpenrecMessageType.Comment:
+				{
+					var detail = message as IOpenrecComment;
+					messageId = detail.Id;
+					userId = detail.UserId;
+					//icon = detail.UserIcon.ToUserIconTag();
+					name = detail.NameItems.ToTextWithImageTag();
+					comment = detail.MessageItems.ToTextWithImageTag();
+					postedAt = detail.PostTime;
+				}
+				break;
+			case OpenrecMessageType.Stamp:
+				{
+					var detail = message as IOpenrecStamp;
+					messageId = detail.Id;
+					//userId = detail.UserId;
+					icon = detail.UserIcon.ToUserIconTag();
+					name = detail.NameItems.ToTextWithImageTag();
+					comment = detail.Message;
+					postedAt = detail.PostTime;
+					animatedImage = detail.Stamp.Url;
+				}
+				break;
+			case OpenrecMessageType.Yell:
+				{
+					var detail = message as IOpenrecYell;
+					messageId = detail.Id;
+					//userId = detail.UserId;
+					icon = detail.UserIcon.ToUserIconTag();
+					name = detail.NameItems.ToTextWithImageTag();
+					comment = detail.YellPoints + Environment.NewLine + detail.Message;
+					postedAt = detail.PostTime;
+				}
+				break;
+			}
+
+			return new Payload {
+				type = type,
+				messageId = messageId,
+				userId = userId,
+				icon = icon,
+				name = name,
+				comment = comment,
+				animatedImageURL = animatedImage,
+				postedAt = postedAt
+			};
+		}
+
+		/// <summary>
+		/// Mirrativ
+		/// </summary>
+		static Payload GetMirrativData(IMirrativMessage message)
+		{
+			string type = string.Empty;
+			string messageId = string.Empty;
+			string userId = string.Empty;
+			string icon = string.Empty;
+			string name = string.Empty;
+			string comment = string.Empty;
+			string animatedImage = string.Empty;
+			DateTime postedAt = DateTime.MinValue;
+
+			type = message.SiteType.ToString() + "+" + message.MirrativMessageType.ToString();
+			switch (message.MirrativMessageType) {
+			case MirrativMessageType.Connected:
+				comment = (message as IMirrativConnected).Text;
+				break;
+			case MirrativMessageType.Disconnected:
+				comment = (message as IMirrativDisconnected).Text;
+				break;
+			case MirrativMessageType.Comment:
+				{
+					var detail = message as IMirrativComment;
+					messageId = detail.Id;
+					userId = detail.UserId;
+					//icon = detail.UserIcon.ToUserIconTag();
+					name = detail.UserName;
+					comment = detail.Text;
+					postedAt = detail.PostedAt;
+				}
+				break;
+			case MirrativMessageType.JoinRoom:
+				{
+					var detail = message as IMirrativJoinRoom;
+					messageId = detail.Id;
+					userId = detail.UserId;
+					icon = detail.UserIcon.ToUserIconTag();
+					name = detail.UserName + $"({detail.OnlineViewerNum})";
+					comment = detail.Text;
+					if (DateTime.TryParse(detail.PostTime, out var result)) {
+						postedAt = result;
+					}
+				}
+				break;
+			case MirrativMessageType.Item:
+				{
+					var detail = message as IMirrativItem;
+					messageId = detail.Id;
+					userId = detail.UserId;
+					//icon = detail.UserIcon.ToUserIconTag();
+					name = detail.UserName;
+					comment = detail.Text;
+					postedAt = detail.PostedAt;
+				}
+				break;
+			}
+
+			return new Payload {
+				type = type,
+				messageId = messageId,
+				userId = userId,
+				icon = icon,
+				name = name,
+				comment = comment,
+				animatedImageURL = animatedImage,
+				postedAt = postedAt
+			};
+		}
+
+		/// <summary>
+		/// ミクチャ
+		/// </summary>
+		static Payload GetMixchData(IMixchMessage message)
+		{
+			string type = string.Empty;
+			string messageId = string.Empty;
+			string userId = string.Empty;
+			string icon = string.Empty;
+			string name = string.Empty;
+			string comment = string.Empty;
+			string animatedImage = string.Empty;
+			DateTime postedAt = DateTime.MinValue;
+
+			var detail = message;
+			type = message.SiteType.ToString() + "+" + message.MixchMessageType.ToString();
+			switch (message.MixchMessageType) {
+			case MixchMessageType.Comment:
+				{
+					messageId = detail.Id;
+					userId = detail.UserId;
+					//icon = detail.UserIcon.ToUserIconTag();
+					name = detail.NameItems.ToTextWithImageTag();
+					comment = detail.MessageItems.ToTextWithImageTag();
+					postedAt = detail.PostTime;
+				}
+				break;
+			case MixchMessageType.SuperComment:
+			case MixchMessageType.Stamp:
+			case MixchMessageType.PoiPoi:
+			case MixchMessageType.Item:
+			case MixchMessageType.CoinBox:
+				{
+					messageId = detail.Id;
+					userId = detail.UserId;
+					//icon = detail.UserIcon.ToUserIconTag();
+					name = detail.NameItems.ToTextWithImageTag();
+					comment = detail.MessageItems.ToTextWithImageTag();
+					postedAt = detail.PostTime;
+				}
+				break;
+			case MixchMessageType.Share:
+			case MixchMessageType.EnterNewbie:
+			case MixchMessageType.EnterLevel:
+			case MixchMessageType.Follow:
+			case MixchMessageType.EnterFanclub:
+				{
+					messageId = detail.Id;
+					userId = detail.UserId;
+					//icon = detail.UserIcon.ToUserIconTag();
+					name = detail.NameItems.ToTextWithImageTag();
+					comment = detail.MessageItems.ToTextWithImageTag();
+					postedAt = detail.PostTime;
+				}
+				break;
+			}
+
+			return new Payload {
+				type = type,
+				messageId = messageId,
+				userId = userId,
+				icon = icon,
+				name = name,
+				comment = comment,
+				animatedImageURL = animatedImage,
+				postedAt = postedAt
+			};
+		}
+
+		/// <summary>
+		/// ふわっち
+		/// </summary>
+		static Payload GetWhowatchData(IWhowatchMessage message)
+		{
+			string type = string.Empty;
+			string messageId = string.Empty;
+			string userId = string.Empty;
+			string icon = string.Empty;
+			string name = string.Empty;
+			string comment = string.Empty;
+			string animatedImage = string.Empty;
+			DateTime postedAt = DateTime.MinValue;
+
+			type = message.SiteType.ToString() + "+" + message.WhowatchMessageType.ToString();
+			switch (message.WhowatchMessageType) {
+			case WhowatchMessageType.Connected:
+				comment = (message as IWhowatchConnected).Text;
+				break;
+			case WhowatchMessageType.Disconnected:
+				comment = (message as IWhowatchDisconnected).Text;
+				break;
+			case WhowatchMessageType.Comment:
+				{
+					var detail = message as IWhowatchComment;
+					messageId = detail.Id;
+					userId = detail.UserId;
+					icon = detail.UserIcon.ToUserIconTag();
+					name = detail.UserName;
+					comment = detail.Comment;
+					if (DateTime.TryParse(detail.PostTime, out var result)) {
+						postedAt = result;
+					}
+				}
+				break;
+			case WhowatchMessageType.Item:
+				{
+					var detail = message as IWhowatchItem;
+					messageId = detail.Id.ToString();
+					userId = detail.UserId.ToString();
+					icon = detail.UserIconUrl.ToUserIconTag();
+					name = detail.UserName;
+					comment = $"{detail.ItemName}({detail.ItemCount})" + Environment.NewLine + detail.Comment;
+					postedAt = new DateTime(detail.PostedAt);
+				}
+				break;
+			}
+
+			return new Payload {
+				type = type,
+				messageId = messageId,
+				userId = userId,
+				icon = icon,
+				name = name,
+				comment = comment,
+				animatedImageURL = animatedImage,
+				postedAt = postedAt
+			};
+		}
+
+		/// <summary>
+		/// ShowRoom
+		/// </summary>
+		static Payload GetShowRoomData(IShowRoomMessage message)
+		{
+			string type = string.Empty;
+			string messageId = string.Empty;
+			string userId = string.Empty;
+			string icon = string.Empty;
+			string name = string.Empty;
+			string comment = string.Empty;
+			string animatedImage = string.Empty;
+			DateTime postedAt = DateTime.MinValue;
+
+			type = message.SiteType.ToString() + "+" + message.ShowRoomMessageType.ToString();
+			switch (message.ShowRoomMessageType) {
+			case ShowRoomMessageType.Comment:
+				{
+					var detail = message as IShowRoomComment;
+					//messageId = detail.Id;
+					userId = detail.UserId;
+					//icon = detail.UserIcon.ToUserIconTag();
+					name = detail.UserName;
+					comment = detail.Text;
+					postedAt = detail.PostedAt;
+				}
+				break;
+			default:
+				break;
+			}
+
+			return new Payload {
+				type = type,
+				messageId = messageId,
+				userId = userId,
+				icon = icon,
+				name = name,
+				comment = comment,
+				animatedImageURL = animatedImage,
+				postedAt = postedAt
+			};
+		}
+
+		/// <summary>
+		/// Bigo
+		/// </summary>
+		static Payload GetBigoData(IBigoMessage message)
+		{
+			string type = string.Empty;
+			string messageId = string.Empty;
+			string userId = string.Empty;
+			string icon = string.Empty;
+			string name = string.Empty;
+			string comment = string.Empty;
+			string animatedImage = string.Empty;
+			DateTime postedAt = DateTime.MinValue;
+
+			type = message.SiteType.ToString() + "+" + message.BigoMessageType.ToString();
+			switch (message.BigoMessageType) {
+			case BigoMessageType.Comment:
+				{
+					var detail = message as IBigoComment;
+					//messageId = detail.Id;
+					//userId = detail.UserId;
+					//icon = detail.UserIcon.ToUserIconTag();
+					name = detail.Name;
+					comment = detail.Message;
+					postedAt = detail.PostedAt;
+				}
+				break;
+			case BigoMessageType.Gift:
+				{
+					var detail = message as IBigoGift;
+					//messageId = detail.Id;
+					//userId = detail.UserId;
+					//icon = detail.UserIcon.ToUserIconTag();
+					name = detail.Username;
+					comment = $"{detail.GiftName}({detail.GiftCount})";
+					animatedImage = detail.GiftImgUrl;
+					//postedAt = detail.PostedAt;
+				}
+				break;
+			default:
+				break;
+			}
+
+			return new Payload {
+				type = type,
+				messageId = messageId,
+				userId = userId,
+				icon = icon,
+				name = name,
+				comment = comment,
+				animatedImageURL = animatedImage,
+				postedAt = postedAt
+			};
+		}
+
+		/// <summary>
+		/// LineLive(サ終)
+		/// </summary>
+		[Obsolete]
+		static Payload GetLineLiveData(ILineLiveMessage message)
+		{
+			string type = string.Empty;
+			string messageId = string.Empty;
+			string userId = string.Empty;
+			string icon = string.Empty;
+			string name = string.Empty;
+			string comment = string.Empty;
+			string animatedImage = string.Empty;
+			DateTime postedAt = DateTime.MinValue;
+
+			type = message.SiteType.ToString() + "+" + message.LineLiveMessageType.ToString();
+			switch (message.LineLiveMessageType) {
+			case LineLiveMessageType.Connected:
+				comment = (message as ILineLiveConnected).Text;
+				break;
+			case LineLiveMessageType.Disconnected:
+				comment = (message as ILineLiveDisconnected).Text;
+				break;
+			case LineLiveMessageType.Comment: {
+					var detail = message as ILineLiveComment;
+					//messageId = detail.Id;
+					userId = detail.UserId.ToString();
+					icon = detail.UserIconUrl.ToUserIconTag();
+					name = detail.DisplayName;
+					comment = detail.Text;
+					postedAt = detail.PostedAt;
+				}
+				break;
+			case LineLiveMessageType.Item: {
+					var detail = message as ILineLiveItem;
+					//messageId = detail.Id;
+					userId = detail.UserId.ToString();
+					icon = detail.UserIconUrl.ToUserIconTag();
+					name = detail.DisplayName;
+					comment = detail.CommentItems.ToTextWithImageTag();
+					postedAt = detail.PostedAt;
+				}
+				break;
+			}
+
+			return new Payload {
+				type = type,
+				messageId = messageId,
+				userId = userId,
+				icon = icon,
+				name = name,
+				comment = comment,
+				animatedImageURL = animatedImage,
+				postedAt = postedAt
+			};
+		}
+
+		/// <summary>
+		/// Mildom(サ終)
+		/// </summary>
+		[Obsolete]
+		static Payload GetMildomData(IMildomMessage message)
+		{
+			string type = string.Empty;
+			string messageId = string.Empty;
+			string userId = string.Empty;
+			string icon = string.Empty;
+			string name = string.Empty;
+			string comment = string.Empty;
+			string animatedImage = string.Empty;
+			DateTime postedAt = DateTime.MinValue;
+
+			type = message.SiteType.ToString() + "+" + message.MildomMessageType.ToString();
+			switch (message.MildomMessageType) {
+			case MildomMessageType.Connected:
+				name = null;
+				comment = (message as IMildomConnected).Text;
+				break;
+			case MildomMessageType.Disconnected:
+				name = null;
+				comment = (message as IMildomDisconnected).Text;
+				break;
+			case MildomMessageType.Comment: {
+					var detail = message as IMildomComment;
+					//messageId = detail.Id;
+					userId = detail.UserId;
+					//icon = detail.UserIcon.ToUserIconTag();
+					name = detail.UserName;
+					comment = detail.CommentItems.ToTextWithImageTag();
+					postedAt = detail.PostedAt;
+				}
+				break;
+			case MildomMessageType.JoinRoom: {
+					var detail = message as IMildomJoinRoom;
+					//messageId = detail.Id;
+					userId = detail.UserId;
+					icon = detail.UserIcon.ToUserIconTag();
+					name = detail.NameItems.ToTextWithImageTag();
+					comment = detail.CommentItems.ToTextWithImageTag();
+					postedAt = detail.PostedAt;
+				}
+				break;
+			case MildomMessageType.Gift: {
+					var detail = message as IMildomGift;
+					//messageId = detail.Id;
+					//userId = detail.UserId;
+					//icon = detail.UserIcon.ToUserIconTag();
+					name = detail.UserName;
+					comment = $"{detail.GiftName}({detail.Count})を贈りました({detail.Coins})";
+					animatedImage = detail.GiftUrl;
+					postedAt = detail.PostedAt;
+				}
+				break;
+			}
+
+			return new Payload {
+				type = type,
+				messageId = messageId,
+				userId = userId,
+				icon = icon,
+				name = name,
+				comment = comment,
+				animatedImageURL = animatedImage,
+				postedAt = postedAt
+			};
+		}
+
+		/// <summary>
+		/// Periscope(サ終)
+		/// </summary>
+		[Obsolete]
+		static Payload GetPeriscope(IPeriscopeMessage message)
+		{
+			string type = string.Empty;
+			string messageId = string.Empty;
+			string userId = string.Empty;
+			string icon = string.Empty;
+			string name = string.Empty;
+			string comment = string.Empty;
+			string animatedImage = string.Empty;
+			DateTime postedAt = DateTime.MinValue;
+
+			type = message.SiteType.ToString() + "+" + message.PeriscopeMessageType.ToString();
+			switch (message.PeriscopeMessageType) {
+			case PeriscopeMessageType.Connected:
+				comment = (message as IPeriscopeConnected).Text;
+				break;
+			case PeriscopeMessageType.Disconnected:
+				comment = (message as IPeriscopeDisconnected).Text;
+				break;
+			case PeriscopeMessageType.Comment:
+				name = (message as IPeriscopeComment).DisplayName;
+				comment = (message as IPeriscopeComment).Text;
+				break;
+			case PeriscopeMessageType.Join:
+				name = null;
+				comment = (message as IPeriscopeJoin).Text;
+				break;
+			case PeriscopeMessageType.Leave:
+				name = null;
+				comment = (message as IPeriscopeLeave).Text;
+				break;
+			}
+
+			return new Payload {
+				type = type,
+				messageId = messageId,
+				userId = userId,
+				icon = icon,
+				name = name,
+				comment = comment,
+				animatedImageURL = animatedImage,
+				postedAt = postedAt
+			};
 		}
 	}
 }
