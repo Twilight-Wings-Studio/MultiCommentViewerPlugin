@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.ComponentModel.Composition;
 using System.Net;
 using System.Net.Sockets;
@@ -11,6 +12,7 @@ using MildomSitePlugin;
 using MirrativSitePlugin;
 using MixchSitePlugin;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using NicoSitePlugin;
 using OpenrecSitePlugin;
 using PeriscopeSitePlugin;
@@ -103,8 +105,6 @@ namespace TCPSyncPlugin
 			public DateTime postedAt;
 		}
 
-		const int port = 50000;
-
 		TcpListener listener;
 		List<TcpClient> tcpClients;
 
@@ -121,45 +121,65 @@ namespace TCPSyncPlugin
 			tcpClients = new List<TcpClient>();
 		}
 
-		void OpenTCPSocket()
+		/// <summary>
+		/// 
+		/// </summary>
+		/// <param name="PortNumber"></param>
+		void OpenTCPSocket(int PortNumber)
 		{
-			listener = new TcpListener(IPAddress.Any, port);
+			if (!_options.IsEnabled) {
+				// 無効化時は何もせず終了
+				return;
+			}
+
+			listener = new TcpListener(IPAddress.Any, PortNumber);
 			listener.Start();
-			Console.WriteLine($"[Server] Listening on port {port}...");
+			Console.WriteLine($"[Server] Listening on port {PortNumber}...");
 		}
 
+		/// <summary>
+		/// 
+		/// </summary>
 		void CloseTCPSocket()
 		{
 			if (listener == null)
 				return;
 			listener.Stop();
+			foreach (TcpClient client in tcpClients) {
+				client.Close();
+			}
 		}
 
+		/// <summary>
+		/// 
+		/// </summary>
 		void AcceptClients()
 		{
-			// 不要なソケットの削除
-			List<TcpClient> terminateSockets = new List<TcpClient>();
-			foreach (TcpClient client in tcpClients) {
-				if (!client.Connected) {
-					terminateSockets.Add(client);
+			try {
+				// 不要なソケットの削除
+				List<TcpClient> terminateSockets = new List<TcpClient>();
+				foreach (TcpClient client in tcpClients) {
+					if (!client.Connected) {
+						terminateSockets.Add(client);
+					}
 				}
-			}
-			foreach (TcpClient client in terminateSockets) {
-				tcpClients.Remove(client);
-			}
-			terminateSockets.Clear();
+				foreach (TcpClient client in terminateSockets) {
+					tcpClients.Remove(client);
+				}
+				terminateSockets.Clear();
 
-			// 新しく接続するソケットの許可
-			while (listener.Pending()) {
-				tcpClients.Add(listener.AcceptTcpClient());
+				// 新しく接続するソケットの許可
+				while (listener.Pending()) {
+					tcpClients.Add(listener.AcceptTcpClient());
+				}
+			} catch (Exception ex) {
+				Console.WriteLine("[Server] Error: " + ex.Message);
 			}
 		}
 
 		void SendCommentData(Payload payload)
 		{
 			try {
-				AcceptClients();
-
 				foreach (TcpClient tcpClient in tcpClients) {
 					NetworkStream stream = tcpClient.GetStream();
 
@@ -193,7 +213,8 @@ namespace TCPSyncPlugin
 				var s = Host.LoadOptions(GetSettingsFilePath());
 				_options.Deserialize(s);
 			} catch (System.IO.FileNotFoundException) { }
-			OpenTCPSocket();
+
+			OpenTCPSocket(_options.PortNumber);
 		}
 
 		void IPlugin.OnClosing()
@@ -204,6 +225,11 @@ namespace TCPSyncPlugin
 			CloseTCPSocket();
 		}
 
+		/// <summary>
+		/// 
+		/// </summary>
+		/// <param name="message"></param>
+		/// <param name="messageMetadata"></param>
 		void IPlugin.OnMessageReceived(ISiteMessage message, IMessageMetadata messageMetadata)
 		{
 			if (!_options.IsEnabled || messageMetadata.IsNgUser || messageMetadata.IsInitialComment || (messageMetadata.Is184 && !_options.Want184Read))
@@ -217,16 +243,24 @@ namespace TCPSyncPlugin
 				!string.IsNullOrEmpty(messageMetadata.User.Nickname)) {
 				payload.name = messageMetadata.User.Nickname;
 			}
+
+			// 
 			if (_options.IsReadHandleName && !string.IsNullOrEmpty(payload.name)) {
 				if (_options.IsAppendNickTitle) {
 					payload.name += _options.NickTitle;
 				}
 			}
 
+			// 
+			AcceptClients();
 			// 送信
 			SendCommentData(payload);
 		}
 
+		/// <summary>
+		/// 
+		/// </summary>
+		/// <param name="isTopmost"></param>
 		void IPlugin.OnTopmostChanged(bool isTopmost)
 		{
 			if (_settingsView != null) {
@@ -234,18 +268,56 @@ namespace TCPSyncPlugin
 			}
 		}
 
+		/// <summary>
+		/// 
+		/// </summary>
 		void IPlugin.ShowSettingView()
 		{
 			if (_settingsView == null) {
 				_settingsView = new ConfigView {
 					DataContext = new ConfigViewModel(_options)
 				};
+				_settingsView.Closing += OnClosingSettingView;
 			}
 			_settingsView.Topmost = Host.IsTopmost;
 			_settingsView.Left = Host.MainViewLeft;
 			_settingsView.Top = Host.MainViewTop;
 
 			_settingsView.Show();
+		}
+
+		/// <summary>
+		/// 
+		/// </summary>
+		void OnClosingSettingView(object sender, CancelEventArgs e)
+		{
+			if (!e.Cancel) {
+				// e.Cancel = true;の時が通常の閉じる
+				return;
+			}
+
+			if (!_options.IsEnabled) {
+				// 無効化時はリッスンソケットとクライアントソケットを閉じて終了
+				CloseTCPSocket();
+				return;
+			}
+
+			if (listener == null) {
+				// まだリッスンソケットが無い時はリッスンソケットを作って終了
+				OpenTCPSocket(_options.PortNumber);
+				return;
+			}
+
+			// ポートが変わってたら作り直す
+			_options.PortNumber = Math.Max(49152, Math.Min(65535, _options.PortNumber));
+			_settingsView.PortNumber.Text = _options.PortNumber.ToString();
+
+			int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+			if (port != _options.PortNumber) {
+				// 設定後にポート番号が異なる時、リッスンソケットを作り直す
+				CloseTCPSocket();
+				OpenTCPSocket(_options.PortNumber);
+			}
 		}
 
 		/// <summary>
