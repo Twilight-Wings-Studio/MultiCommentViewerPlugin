@@ -2,9 +2,12 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.Composition;
+using System.Diagnostics;
 using System.Net;
+using System.Net.Http;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.RegularExpressions;
 using BigoSitePlugin;
 using Common;
 using LineLiveSitePlugin;
@@ -102,6 +105,8 @@ namespace TCPSyncPlugin
 			public string name;
 			public string comment;
 			public string animatedImageURL;
+			public bool IsFirstComment;
+			public bool IsInitialComment;
 			public DateTime postedAt;
 		}
 
@@ -148,6 +153,7 @@ namespace TCPSyncPlugin
 			foreach (TcpClient client in tcpClients) {
 				client.Close();
 			}
+			tcpClients.Clear();
 		}
 
 		/// <summary>
@@ -160,6 +166,7 @@ namespace TCPSyncPlugin
 				List<TcpClient> terminateSockets = new List<TcpClient>();
 				foreach (TcpClient client in tcpClients) {
 					if (!client.Connected) {
+						client.Close();
 						terminateSockets.Add(client);
 					}
 				}
@@ -170,7 +177,21 @@ namespace TCPSyncPlugin
 
 				// 新しく接続するソケットの許可
 				while (listener.Pending()) {
-					tcpClients.Add(listener.AcceptTcpClient());
+					var tcpClient = listener.AcceptTcpClient();
+					tcpClient.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+
+					// IOControl に渡すバイト配列を作成
+					// [0-3]: on/off (1 = 有効)
+					// [4-7]: 最初の送信までの時間(ms)
+					// [8-11]: 再送間隔(ms)
+					byte[] inOptionValues = new byte[12];
+					BitConverter.GetBytes((uint)1).CopyTo(inOptionValues, 0);
+					BitConverter.GetBytes((uint)5000).CopyTo(inOptionValues, 4);   // 5秒で最初の probe
+					BitConverter.GetBytes((uint)1000).CopyTo(inOptionValues, 8);   // 1秒間隔で再送
+
+					tcpClient.Client.IOControl(IOControlCode.KeepAliveValues, inOptionValues, null);
+
+					tcpClients.Add(tcpClient);
 				}
 			} catch (Exception ex) {
 				Console.WriteLine("[Server] Error: " + ex.Message);
@@ -236,6 +257,8 @@ namespace TCPSyncPlugin
 				return;
 
 			Payload payload = GetData(message, _options);
+			payload.IsFirstComment = messageMetadata.IsFirstComment; // その接続で最初のコメント
+			payload.IsInitialComment = messageMetadata.IsInitialComment; // そのユーザーのチャンネルでの最初のコメント
 
 			// nameがnullでは無い場合かつUser.Nicknameがある場合はNicknameを採用
 			if (!string.IsNullOrEmpty(payload.name) &&
@@ -472,6 +495,36 @@ namespace TCPSyncPlugin
 			string animatedImage = string.Empty;
 			DateTime postedAt = DateTime.MinValue;
 
+			var pairs = message.Raw.Split(';');
+
+			var RawTable = new Dictionary<string, string>();
+
+			foreach (var pair in pairs) {
+				var kv = pair.Split('=');
+				if (kv.Length == 2) {
+					RawTable[kv[0].Trim()] = kv[1].Trim();
+				}
+			}
+			/*
+			 {[@badge-info, ]}
+{[badges, ]}
+{[color, #FF69B4]}
+{[display-name, hihingahin2]}
+{[emotes, ]}
+{[first-msg, 0]}
+{[flags, ]}
+{[id, 94cd4287-637e-4f80-97d8-e935be1ecb25]}
+{[mod, 0]}
+{[returning-chatter, 0]}
+{[room-id, 545050196]}
+{[subscriber, 0]}
+{[tmi-sent-ts, 1758618921570]}
+{[turbo, 0]}
+{[user-id, 1279115915]}
+{[user-type, :hihingahin2!hihingahin2@hihingahin2.tmi.twitch.tv PRIVMSG #kato_junichi0817 :いつも通りのムラゲのヴァロでした]}
+			 
+			 */
+
 			type = message.SiteType.ToString() + "+" + message.TwitchMessageType.ToString();
 			switch (message.TwitchMessageType) {
 			case TwitchMessageType.Connected:
@@ -486,7 +539,11 @@ namespace TCPSyncPlugin
 					messageId = detail.Id;
 					userId = detail.UserName;
 					icon = detail.UserIcon.ToUserIconTag(); // Twitchにはユーザーアイコンが無いかも
-					name = detail.DisplayName;
+					if (string.IsNullOrEmpty(RawTable["color"])) {
+						name = detail.DisplayName;
+					} else {
+						name = $"<color={RawTable["color"]}>{detail.DisplayName}</color>";
+					}
 					comment = detail.CommentItems.ToTextWithImageTag();
 					if (DateTime.TryParse(detail.PostTime, out var result)) {
 						postedAt = result;
@@ -494,6 +551,7 @@ namespace TCPSyncPlugin
 				}
 				break;
 			case TwitchMessageType.Notice:
+				name = "Notice";
 				comment = (message as ITwitchNotice).Message;
 				break;
 			}
