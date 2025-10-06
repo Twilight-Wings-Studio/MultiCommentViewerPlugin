@@ -2,12 +2,9 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.Composition;
-using System.Diagnostics;
 using System.Net;
-using System.Net.Http;
 using System.Net.Sockets;
 using System.Text;
-using System.Text.RegularExpressions;
 using BigoSitePlugin;
 using Common;
 using LineLiveSitePlugin;
@@ -15,7 +12,6 @@ using MildomSitePlugin;
 using MirrativSitePlugin;
 using MixchSitePlugin;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using NicoSitePlugin;
 using OpenrecSitePlugin;
 using PeriscopeSitePlugin;
@@ -103,7 +99,7 @@ namespace TCPSyncPlugin
 			public string userId;
 			public string icon;
 			public string name;
-			public string comment;
+			public string[] comment;
 			public string animatedImageURL;
 			public bool IsFirstComment;
 			public bool IsInitialComment;
@@ -394,17 +390,17 @@ namespace TCPSyncPlugin
 			string userId = string.Empty;
 			string icon = string.Empty;
 			string name = string.Empty;
-			string comment = string.Empty;
+			string[] comment = null;
 			string animatedImage = string.Empty;
 			DateTime postedAt = DateTime.MinValue;
 
 			type = message.SiteType.ToString() + "+" + message.YouTubeLiveMessageType.ToString();
 			switch (message.YouTubeLiveMessageType) {
 			case YouTubeLiveMessageType.Connected:
-				comment = (message as IYouTubeLiveConnected).Text;
+				comment = new string[] { (message as IYouTubeLiveConnected).Text };
 				break;
 			case YouTubeLiveMessageType.Disconnected:
-				comment = (message as IYouTubeLiveDisconnected).Text;
+				comment = new string[] { (message as IYouTubeLiveDisconnected).Text };
 				break;
 			case YouTubeLiveMessageType.Comment:
 				{
@@ -413,7 +409,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					icon = detail.UserIcon.ToUserIconTag();
 					name = detail.NameItems.ToTextWithImageTag();
-					comment = detail.CommentItems.ToTextWithImageTag();
+					comment = new string[] { detail.CommentItems.ToTextWithImageTag() };
 					postedAt = detail.PostedAt;
 				}
 				break;
@@ -424,7 +420,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					icon = detail.UserIcon.ToUserIconTag();
 					name = detail.NameItems.ToTextWithImageTag();
-					comment = detail.PurchaseAmount + Environment.NewLine + detail.CommentItems.ToTextWithImageTag();
+					comment = new string[] { detail.PurchaseAmount, detail.CommentItems.ToTextWithImageTag() };
 					postedAt = detail.PostedAt;
 				}
 				break;
@@ -435,7 +431,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					icon = detail.UserIcon.ToUserIconTag();
 					name = detail.NameItems.ToTextWithImageTag();
-					comment = detail.StickerTooltip + Environment.NewLine + detail.PurchaseAmount;
+					comment = new string[] { detail.StickerTooltip, detail.PurchaseAmount };
 					animatedImage = detail.StickerUrl;
 					postedAt = detail.PostedAt;
 				}
@@ -447,7 +443,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					icon = detail.UserIcon.ToUserIconTag();
 					name = detail.NameItems.ToTextWithImageTag();
-					comment = detail.MessageItems.ToTextWithImageTag();
+					comment = new string[] { detail.MessageItems.ToTextWithImageTag() };
 					postedAt = detail.PostedAt;
 				}
 				break;
@@ -459,11 +455,9 @@ namespace TCPSyncPlugin
 					icon = detail.UserIcon.ToUserIconTag();
 					name = detail.NameItems.ToTextWithImageTag();
 					var HeaderPrimaryTextItems = detail.HeaderPrimaryTextItems.ToTextWithImageTag();
-					HeaderPrimaryTextItems = HeaderPrimaryTextItems.Length > 0 ? HeaderPrimaryTextItems + Environment.NewLine : "";
 					var HeaderSubTextItems = detail.HeaderSubTextItems.ToTextWithImageTag();
-					HeaderSubTextItems = HeaderSubTextItems.Length > 0 ? HeaderSubTextItems + Environment.NewLine : "";
 					var c = detail.CommentItems.ToTextWithImageTag();
-					comment = HeaderPrimaryTextItems + HeaderSubTextItems + c;
+					comment = new string[] { HeaderPrimaryTextItems, HeaderSubTextItems, c };
 					postedAt = detail.PostedAt;
 				}
 				break;
@@ -491,7 +485,7 @@ namespace TCPSyncPlugin
 			string userId = string.Empty;
 			string icon = string.Empty;
 			string name = string.Empty;
-			string comment = string.Empty;
+			string[] comment = null;
 			string animatedImage = string.Empty;
 			DateTime postedAt = DateTime.MinValue;
 
@@ -528,10 +522,10 @@ namespace TCPSyncPlugin
 			type = message.SiteType.ToString() + "+" + message.TwitchMessageType.ToString();
 			switch (message.TwitchMessageType) {
 			case TwitchMessageType.Connected:
-				comment = (message as ITwitchConnected).Text;
+				comment = new string[] { (message as ITwitchConnected).Text };
 				break;
 			case TwitchMessageType.Disconnected:
-				comment = (message as ITwitchDisconnected).Text;
+				comment = new string[] { (message as ITwitchDisconnected).Text };
 				break;
 			case TwitchMessageType.Comment:
 				{
@@ -544,7 +538,7 @@ namespace TCPSyncPlugin
 					} else {
 						name = $"<color={RawTable["color"]}>{detail.DisplayName}</color>";
 					}
-					comment = detail.CommentItems.ToTextWithImageTag();
+					comment = new string[] { detail.CommentItems.ToTextWithImageTag() };
 					if (DateTime.TryParse(detail.PostTime, out var result)) {
 						postedAt = result;
 					}
@@ -552,7 +546,7 @@ namespace TCPSyncPlugin
 				break;
 			case TwitchMessageType.Notice:
 				name = "Notice";
-				comment = (message as ITwitchNotice).Message;
+				comment = new string[] { (message as ITwitchNotice).Message };
 				break;
 			}
 
@@ -578,17 +572,17 @@ namespace TCPSyncPlugin
 			string userId = string.Empty;
 			string icon = string.Empty;
 			string name = string.Empty;
-			string comment = string.Empty;
+			string[] comment = null;
 			string animatedImage = string.Empty;
 			DateTime postedAt = DateTime.MinValue;
 
 			type = message.SiteType.ToString() + "+" + message.NicoMessageType.ToString();
 			switch (message.NicoMessageType) {
 			case NicoMessageType.Connected:
-				comment = (message as INicoConnected).Text;
+				comment = new string[] { (message as INicoConnected).Text };
 				break;
 			case NicoMessageType.Disconnected:
-				comment = (message as INicoDisconnected).Text;
+				comment = new string[] { (message as INicoDisconnected).Text };
 				break;
 			case NicoMessageType.Comment:
 				{
@@ -597,7 +591,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					//icon = detail.UserIcon.ToUserIconTag();
 					name = detail.UserName;
-					comment = detail.Text;
+					comment = new string[] { detail.Text };
 					postedAt = detail.PostedAt;
 				}
 				break;
@@ -607,8 +601,8 @@ namespace TCPSyncPlugin
 					//messageId = detail.Id;
 					userId = detail.UserId;
 					//icon = detail.UserIcon.ToUserIconTag();
-					name = detail.ItemName;
-					comment = detail.ItemCount + Environment.NewLine + detail.Text;
+					name = "-";
+					comment = new string[] { $"{detail.ItemName}({detail.ItemCount})", detail.Text };
 				}
 				break;
 			case NicoMessageType.Ad:
@@ -618,7 +612,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					//icon = detail.UserIcon.ToUserIconTag();
 					name = detail.RoomName;
-					comment = detail.Text;
+					comment = new string[] { detail.Text };
 					postedAt = detail.PostedAt;
 				}
 				break;
@@ -626,7 +620,7 @@ namespace TCPSyncPlugin
 				{
 					var detail = message as INicoSpi;
 					userId = detail.UserId;
-					comment = detail.Text;
+					comment = new string[] { detail.Text };
 					postedAt = detail.PostedAt;
 				}
 				break;
@@ -637,7 +631,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					//icon = detail.UserIcon.ToUserIconTag();
 					//name = detail.UserName;
-					comment = detail.Content;
+					comment = new string[] { detail.Content };
 					postedAt = detail.PostedAt;
 				}
 				break;
@@ -671,17 +665,17 @@ namespace TCPSyncPlugin
 			string userId = string.Empty;
 			string icon = string.Empty;
 			string name = string.Empty;
-			string comment = string.Empty;
+			string[] comment = null;
 			string animatedImage = string.Empty;
 			DateTime postedAt = DateTime.MinValue;
 
 			type = message.SiteType.ToString() + "+" + message.TwicasMessageType.ToString();
 			switch (message.TwicasMessageType) {
 			case TwicasMessageType.Connected:
-				comment = (message as ITwicasConnected).Text;
+				comment = new string[] { (message as ITwicasConnected).Text };
 				break;
 			case TwicasMessageType.Disconnected:
-				comment = (message as ITwicasDisconnected).Text;
+				comment = new string[] { (message as ITwicasDisconnected).Text };
 				break;
 			case TwicasMessageType.Comment:
 				{
@@ -690,7 +684,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					icon = detail.UserIcon.ToUserIconTag();
 					name = detail.UserName;
-					comment = detail.CommentItems.ToTextWithImageTag();
+					comment = new string[] { detail.CommentItems.ToTextWithImageTag() };
 					if (DateTime.TryParse(detail.PostTime, out var result)) {
 						postedAt = result;
 					}
@@ -703,7 +697,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					icon = detail.UserIcon.ToUserIconTag();
 					name = detail.UserName;
-					comment = detail.ItemName + Environment.NewLine + detail.CommentItems.ToTextWithImageTag();
+					comment = new string[] { detail.ItemName, detail.CommentItems.ToTextWithImageTag() };
 					//if (DateTime.TryParse(detail.PostTime, out var result)) {
 					//	postedAt = result;
 					//}
@@ -733,7 +727,7 @@ namespace TCPSyncPlugin
 			string userId = string.Empty;
 			string icon = string.Empty;
 			string name = string.Empty;
-			string comment = string.Empty;
+			string[] comment = null;
 			string animatedImage = string.Empty;
 			DateTime postedAt = DateTime.MinValue;
 
@@ -741,11 +735,11 @@ namespace TCPSyncPlugin
 			switch (message.OpenrecMessageType) {
 			case OpenrecMessageType.Connected:
 				name = null;
-				comment = (message as IOpenrecConnected).Text;
+				comment = new string[] { (message as IOpenrecConnected).Text };
 				break;
 			case OpenrecMessageType.Disconnected:
 				name = null;
-				comment = (message as IOpenrecDisconnected).Text;
+				comment = new string[] { (message as IOpenrecDisconnected).Text };
 				break;
 			case OpenrecMessageType.Comment:
 				{
@@ -754,7 +748,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					//icon = detail.UserIcon.ToUserIconTag();
 					name = detail.NameItems.ToTextWithImageTag();
-					comment = detail.MessageItems.ToTextWithImageTag();
+					comment = new string[] { detail.MessageItems.ToTextWithImageTag() };
 					postedAt = detail.PostTime;
 				}
 				break;
@@ -765,7 +759,7 @@ namespace TCPSyncPlugin
 					//userId = detail.UserId;
 					icon = detail.UserIcon.ToUserIconTag();
 					name = detail.NameItems.ToTextWithImageTag();
-					comment = detail.Message;
+					comment = new string[] { detail.Message };
 					postedAt = detail.PostTime;
 					animatedImage = detail.Stamp.Url;
 				}
@@ -777,7 +771,7 @@ namespace TCPSyncPlugin
 					//userId = detail.UserId;
 					icon = detail.UserIcon.ToUserIconTag();
 					name = detail.NameItems.ToTextWithImageTag();
-					comment = detail.YellPoints + Environment.NewLine + detail.Message;
+					comment = new string[] { detail.YellPoints, detail.Message };
 					postedAt = detail.PostTime;
 				}
 				break;
@@ -805,17 +799,17 @@ namespace TCPSyncPlugin
 			string userId = string.Empty;
 			string icon = string.Empty;
 			string name = string.Empty;
-			string comment = string.Empty;
+			string[] comment = null;
 			string animatedImage = string.Empty;
 			DateTime postedAt = DateTime.MinValue;
 
 			type = message.SiteType.ToString() + "+" + message.MirrativMessageType.ToString();
 			switch (message.MirrativMessageType) {
 			case MirrativMessageType.Connected:
-				comment = (message as IMirrativConnected).Text;
+				comment = new string[] { (message as IMirrativConnected).Text };
 				break;
 			case MirrativMessageType.Disconnected:
-				comment = (message as IMirrativDisconnected).Text;
+				comment = new string[] { (message as IMirrativDisconnected).Text };
 				break;
 			case MirrativMessageType.Comment:
 				{
@@ -824,7 +818,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					//icon = detail.UserIcon.ToUserIconTag();
 					name = detail.UserName;
-					comment = detail.Text;
+					comment = new string[] { detail.Text };
 					postedAt = detail.PostedAt;
 				}
 				break;
@@ -835,7 +829,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					icon = detail.UserIcon.ToUserIconTag();
 					name = detail.UserName + $"({detail.OnlineViewerNum})";
-					comment = detail.Text;
+					comment = new string[] { detail.Text };
 					if (DateTime.TryParse(detail.PostTime, out var result)) {
 						postedAt = result;
 					}
@@ -848,7 +842,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					//icon = detail.UserIcon.ToUserIconTag();
 					name = detail.UserName;
-					comment = detail.Text;
+					comment = new string[] { detail.Text };
 					postedAt = detail.PostedAt;
 				}
 				break;
@@ -876,7 +870,7 @@ namespace TCPSyncPlugin
 			string userId = string.Empty;
 			string icon = string.Empty;
 			string name = string.Empty;
-			string comment = string.Empty;
+			string[] comment = null;
 			string animatedImage = string.Empty;
 			DateTime postedAt = DateTime.MinValue;
 
@@ -889,7 +883,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					//icon = detail.UserIcon.ToUserIconTag();
 					name = detail.NameItems.ToTextWithImageTag();
-					comment = detail.MessageItems.ToTextWithImageTag();
+					comment = new string[] { detail.MessageItems.ToTextWithImageTag() };
 					postedAt = detail.PostTime;
 				}
 				break;
@@ -903,7 +897,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					//icon = detail.UserIcon.ToUserIconTag();
 					name = detail.NameItems.ToTextWithImageTag();
-					comment = detail.MessageItems.ToTextWithImageTag();
+					comment = new string[] { detail.MessageItems.ToTextWithImageTag() };
 					postedAt = detail.PostTime;
 				}
 				break;
@@ -917,7 +911,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					//icon = detail.UserIcon.ToUserIconTag();
 					name = detail.NameItems.ToTextWithImageTag();
-					comment = detail.MessageItems.ToTextWithImageTag();
+					comment = new string[] { detail.MessageItems.ToTextWithImageTag() };
 					postedAt = detail.PostTime;
 				}
 				break;
@@ -945,17 +939,17 @@ namespace TCPSyncPlugin
 			string userId = string.Empty;
 			string icon = string.Empty;
 			string name = string.Empty;
-			string comment = string.Empty;
+			string[] comment = null;
 			string animatedImage = string.Empty;
 			DateTime postedAt = DateTime.MinValue;
 
 			type = message.SiteType.ToString() + "+" + message.WhowatchMessageType.ToString();
 			switch (message.WhowatchMessageType) {
 			case WhowatchMessageType.Connected:
-				comment = (message as IWhowatchConnected).Text;
+				comment = new string[] { (message as IWhowatchConnected).Text };
 				break;
 			case WhowatchMessageType.Disconnected:
-				comment = (message as IWhowatchDisconnected).Text;
+				comment = new string[] { (message as IWhowatchDisconnected).Text };
 				break;
 			case WhowatchMessageType.Comment:
 				{
@@ -964,7 +958,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					icon = detail.UserIcon.ToUserIconTag();
 					name = detail.UserName;
-					comment = detail.Comment;
+					comment = new string[] { detail.Comment };
 					if (DateTime.TryParse(detail.PostTime, out var result)) {
 						postedAt = result;
 					}
@@ -977,7 +971,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId.ToString();
 					icon = detail.UserIconUrl.ToUserIconTag();
 					name = detail.UserName;
-					comment = $"{detail.ItemName}({detail.ItemCount})" + Environment.NewLine + detail.Comment;
+					comment = new string[] { $"{detail.ItemName}({detail.ItemCount})", detail.Comment };
 					postedAt = new DateTime(detail.PostedAt);
 				}
 				break;
@@ -1005,7 +999,7 @@ namespace TCPSyncPlugin
 			string userId = string.Empty;
 			string icon = string.Empty;
 			string name = string.Empty;
-			string comment = string.Empty;
+			string[] comment = null;
 			string animatedImage = string.Empty;
 			DateTime postedAt = DateTime.MinValue;
 
@@ -1018,7 +1012,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					//icon = detail.UserIcon.ToUserIconTag();
 					name = detail.UserName;
-					comment = detail.Text;
+					comment = new string[] { detail.Text };
 					postedAt = detail.PostedAt;
 				}
 				break;
@@ -1087,7 +1081,7 @@ namespace TCPSyncPlugin
 				userId = userId,
 				icon = icon,
 				name = name,
-				comment = comment,
+				comment = new string[] { comment },
 				animatedImageURL = animatedImage,
 				postedAt = postedAt
 			};
@@ -1104,17 +1098,17 @@ namespace TCPSyncPlugin
 			string userId = string.Empty;
 			string icon = string.Empty;
 			string name = string.Empty;
-			string comment = string.Empty;
+			string[] comment = null;
 			string animatedImage = string.Empty;
 			DateTime postedAt = DateTime.MinValue;
 
 			type = message.SiteType.ToString() + "+" + message.LineLiveMessageType.ToString();
 			switch (message.LineLiveMessageType) {
 			case LineLiveMessageType.Connected:
-				comment = (message as ILineLiveConnected).Text;
+				comment = new string[] { (message as ILineLiveConnected).Text };
 				break;
 			case LineLiveMessageType.Disconnected:
-				comment = (message as ILineLiveDisconnected).Text;
+				comment = new string[] { (message as ILineLiveDisconnected).Text };
 				break;
 			case LineLiveMessageType.Comment: {
 					var detail = message as ILineLiveComment;
@@ -1122,7 +1116,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId.ToString();
 					icon = detail.UserIconUrl.ToUserIconTag();
 					name = detail.DisplayName;
-					comment = detail.Text;
+					comment = new string[] { detail.Text };
 					postedAt = detail.PostedAt;
 				}
 				break;
@@ -1132,7 +1126,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId.ToString();
 					icon = detail.UserIconUrl.ToUserIconTag();
 					name = detail.DisplayName;
-					comment = detail.CommentItems.ToTextWithImageTag();
+					comment = new string[] { detail.CommentItems.ToTextWithImageTag() };
 					postedAt = detail.PostedAt;
 				}
 				break;
@@ -1161,7 +1155,7 @@ namespace TCPSyncPlugin
 			string userId = string.Empty;
 			string icon = string.Empty;
 			string name = string.Empty;
-			string comment = string.Empty;
+			string[] comment = null;
 			string animatedImage = string.Empty;
 			DateTime postedAt = DateTime.MinValue;
 
@@ -1169,11 +1163,11 @@ namespace TCPSyncPlugin
 			switch (message.MildomMessageType) {
 			case MildomMessageType.Connected:
 				name = null;
-				comment = (message as IMildomConnected).Text;
+				comment = new string[] { (message as IMildomConnected).Text };
 				break;
 			case MildomMessageType.Disconnected:
 				name = null;
-				comment = (message as IMildomDisconnected).Text;
+				comment = new string[] { (message as IMildomDisconnected).Text };
 				break;
 			case MildomMessageType.Comment: {
 					var detail = message as IMildomComment;
@@ -1181,7 +1175,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					//icon = detail.UserIcon.ToUserIconTag();
 					name = detail.UserName;
-					comment = detail.CommentItems.ToTextWithImageTag();
+					comment = new string[] { detail.CommentItems.ToTextWithImageTag() };
 					postedAt = detail.PostedAt;
 				}
 				break;
@@ -1191,7 +1185,7 @@ namespace TCPSyncPlugin
 					userId = detail.UserId;
 					icon = detail.UserIcon.ToUserIconTag();
 					name = detail.NameItems.ToTextWithImageTag();
-					comment = detail.CommentItems.ToTextWithImageTag();
+					comment = new string[] { detail.CommentItems.ToTextWithImageTag() };
 					postedAt = detail.PostedAt;
 				}
 				break;
@@ -1201,7 +1195,7 @@ namespace TCPSyncPlugin
 					//userId = detail.UserId;
 					//icon = detail.UserIcon.ToUserIconTag();
 					name = detail.UserName;
-					comment = $"{detail.GiftName}({detail.Count})を贈りました({detail.Coins})";
+					comment = new string[] { $"{detail.GiftName}({detail.Count})を贈りました({detail.Coins})" };
 					animatedImage = detail.GiftUrl;
 					postedAt = detail.PostedAt;
 				}
@@ -1231,29 +1225,29 @@ namespace TCPSyncPlugin
 			string userId = string.Empty;
 			string icon = string.Empty;
 			string name = string.Empty;
-			string comment = string.Empty;
+			string[] comment = null;
 			string animatedImage = string.Empty;
 			DateTime postedAt = DateTime.MinValue;
 
 			type = message.SiteType.ToString() + "+" + message.PeriscopeMessageType.ToString();
 			switch (message.PeriscopeMessageType) {
 			case PeriscopeMessageType.Connected:
-				comment = (message as IPeriscopeConnected).Text;
+				comment = new string[] { (message as IPeriscopeConnected).Text };
 				break;
 			case PeriscopeMessageType.Disconnected:
-				comment = (message as IPeriscopeDisconnected).Text;
+				comment = new string[] { (message as IPeriscopeDisconnected).Text };
 				break;
 			case PeriscopeMessageType.Comment:
 				name = (message as IPeriscopeComment).DisplayName;
-				comment = (message as IPeriscopeComment).Text;
+				comment = new string[] { (message as IPeriscopeComment).Text };
 				break;
 			case PeriscopeMessageType.Join:
 				name = null;
-				comment = (message as IPeriscopeJoin).Text;
+				comment = new string[] { (message as IPeriscopeJoin).Text };
 				break;
 			case PeriscopeMessageType.Leave:
 				name = null;
-				comment = (message as IPeriscopeLeave).Text;
+				comment = new string[] { (message as IPeriscopeLeave).Text };
 				break;
 			}
 

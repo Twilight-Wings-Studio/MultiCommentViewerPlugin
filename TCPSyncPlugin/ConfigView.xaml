@@ -5,9 +5,8 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:TCPSyncPlugin"
         mc:Ignorable="d"
-        d:DesignHeight="250"
         d:DataContext="{d:DesignInstance local:ConfigViewModel, IsDesignTimeCreatable=True}"
-        Title="TCP連携プラグイン(とわすた -Twilight Wings Studio-)"  Width="439" Background="#F0F0F0">
+        Title="TCP連携プラグイン(とわすた -Twilight Wings Studio-)" Width="439" Height="254" Background="#F0F0F0">
 	<Grid>
 		<CheckBox x:Name="checkBox" Content="TCP連携を有効にする / Sync TCP" IsChecked="{Binding IsEnabled}" HorizontalAlignment="Left" Margin="10,10,0,0" VerticalAlignment="Top"/>
 		<TabControl Margin="5,30,5,0">
