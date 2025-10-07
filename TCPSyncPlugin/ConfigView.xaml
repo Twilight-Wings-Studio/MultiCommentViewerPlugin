@@ -1,4 +1,15 @@
-﻿<Window x:Class="TCPSyncPlugin.ConfigView"
+﻿<!--
+////////////////////////////////////////////////////////////////////////////////
+//
+// Twilight Wings
+//
+// (C) 2009 Twilight Wings.
+//
+// http://www42.tok2.com/home/lightwings/
+//
+////////////////////////////////////////////////////////////////////////////////
+-->
+<Window x:Class="TCPSyncPlugin.ConfigView"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"

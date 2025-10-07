@@ -1,7 +1,17 @@
-﻿using Common;
+﻿////////////////////////////////////////////////////////////////////////////////
+//
+// Twilight Wings
+//
+// (C) 2009 Twilight Wings.
+//
+// http://www42.tok2.com/home/lightwings/
+//
+////////////////////////////////////////////////////////////////////////////////
 
 namespace TCPSyncPlugin
 {
+	using Common;
+
 	class Options : DynamicOptionsBase
 	{
 		public bool IsEnabled { get { return GetValue(); } set { SetValue(value); } }

@@ -1,30 +1,40 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.ComponentModel.Composition;
-using System.Net;
-using System.Net.Sockets;
-using System.Text;
-using BigoSitePlugin;
-using Common;
-using LineLiveSitePlugin;
-using MildomSitePlugin;
-using MirrativSitePlugin;
-using MixchSitePlugin;
-using Newtonsoft.Json;
-using NicoSitePlugin;
-using OpenrecSitePlugin;
-using PeriscopeSitePlugin;
-using Plugin;
-using ShowRoomSitePlugin;
-using SitePlugin;
-using TwicasSitePlugin;
-using TwitchSitePlugin;
-using WhowatchSitePlugin;
-using YouTubeLiveSitePlugin;
+﻿////////////////////////////////////////////////////////////////////////////////
+//
+// Twilight Wings
+//
+// (C) 2009 Twilight Wings.
+//
+// http://www42.tok2.com/home/lightwings/
+//
+////////////////////////////////////////////////////////////////////////////////
 
 namespace TCPSyncPlugin
 {
+	using System;
+	using System.Collections.Generic;
+	using System.ComponentModel;
+	using System.ComponentModel.Composition;
+	using System.Net;
+	using System.Net.Sockets;
+	using System.Text;
+	using BigoSitePlugin;
+	using Common;
+	using LineLiveSitePlugin;
+	using MildomSitePlugin;
+	using MirrativSitePlugin;
+	using MixchSitePlugin;
+	using Newtonsoft.Json;
+	using NicoSitePlugin;
+	using OpenrecSitePlugin;
+	using PeriscopeSitePlugin;
+	using Plugin;
+	using ShowRoomSitePlugin;
+	using SitePlugin;
+	using TwicasSitePlugin;
+	using TwitchSitePlugin;
+	using WhowatchSitePlugin;
+	using YouTubeLiveSitePlugin;
+
 	static class MessageParts
 	{
 		/// <summary>

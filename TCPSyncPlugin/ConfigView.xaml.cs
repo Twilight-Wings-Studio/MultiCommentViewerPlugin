@@ -1,8 +1,18 @@
-﻿using System.ComponentModel;
-using System.Windows;
+﻿////////////////////////////////////////////////////////////////////////////////
+//
+// Twilight Wings
+//
+// (C) 2009 Twilight Wings.
+//
+// http://www42.tok2.com/home/lightwings/
+//
+////////////////////////////////////////////////////////////////////////////////
 
 namespace TCPSyncPlugin
 {
+	using System.ComponentModel;
+	using System.Windows;
+
 	/// <summary>
 	/// Interaction logic for ConfigView.xaml
 	/// </summary>

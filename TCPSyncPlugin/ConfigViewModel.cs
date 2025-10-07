@@ -1,11 +1,19 @@
-﻿using GalaSoft.MvvmLight;
-using GalaSoft.MvvmLight.Command;
-using System;
-using System.Diagnostics;
-using System.Windows.Input;
+﻿////////////////////////////////////////////////////////////////////////////////
+//
+// Twilight Wings
+//
+// (C) 2009 Twilight Wings.
+//
+// http://www42.tok2.com/home/lightwings/
+//
+////////////////////////////////////////////////////////////////////////////////
 
 namespace TCPSyncPlugin
 {
+	using GalaSoft.MvvmLight;
+	using GalaSoft.MvvmLight.Command;
+	using System.Windows.Input;
+
 	class ConfigViewModel : ViewModelBase
 	{
 		//private const int VoiceTypeSapi5Offset = 10001;
